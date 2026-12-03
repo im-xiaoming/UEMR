@@ -20,7 +20,7 @@
 % ---------------- Event head ----------------
 \begin{scope}[xshift=0cm]
 \node[title] at (0,\ya) {Event head};
-\node[inp] (a1) at (0,\yb) {$\mathbf{F}'_l$, all levels};
+\node[inp] (a1) at (0,\yb) {$\mathbf{F}'_{\ell}$, all levels};
 \node[layer] (a2) at (0,\yc) {(Conv1D $k{=}3$ + LN\\+ ReLU) $\times 2$};
 \node[layer] (a3) at (0,\yd) {Conv1D $\rightarrow 1$};
 \node[outp] (a4) at (0,\ye) {event probability $p$};
@@ -31,9 +31,9 @@
 % ---------------- Boundary head ----------------
 \begin{scope}[xshift=3.5cm]
 \node[title] at (0,\ya) {Boundary head};
-\node[inp] (b1) at (0,\yb) {$\mathbf{F}'_l$, all levels};
+\node[inp] (b1) at (0,\yb) {$\mathbf{F}'_{\ell}$, all levels};
 \node[layer] (b2) at (0,\yc) {(Conv1D $k{=}3$ + LN\\+ ReLU) $\times 2$};
-\node[half] (b3) at (-0.76,\yd) {Conv1D $\rightarrow 2$\\$\times s_l$, ReLU};
+\node[half] (b3) at (-0.76,\yd) {Conv1D $\rightarrow 2$\\$\times s_{\ell}$, ReLU};
 \node[half] (b4) at ( 0.76,\yd) {Conv1D\\$\rightarrow 1$};
 \node[outp, minimum width=1.38cm] (b5) at (-0.76,\ye) {$(d_s, d_e)$};
 \node[outp, minimum width=1.38cm] (b6) at ( 0.76,\ye) {IoU quality $q$};
@@ -45,9 +45,9 @@
 % ---------------- Point-wise head ----------------
 \begin{scope}[xshift=7.0cm]
 \node[title] at (0,\ya) {Point-wise head};
-\node[inp] (c1) at (0,\yb) {$\mathbf{F}'_l$, all levels};
+\node[inp] (c1) at (0,\yb) {$\mathbf{F}'_{\ell}$, all levels};
 \node[layer] (c2) at (0,\yc) {(Conv1D $k{=}3$ + LN\\+ ReLU) $\times 2$};
-\node[omni] (c3) at (0,\yd) {Conv1D $\rightarrow 3584$\\+ $1{\times}1$ skip from $\mathbf{F}'_l$};
+\node[omni] (c3) at (0,\yd) {Conv1D $\rightarrow 3584$\\+ $1{\times}1$ skip from $\mathbf{F}'_{\ell}$};
 \node[omni] (c4) at (0,\ye) {$\boldsymbol{\mu} + \alpha\mathbf{r}$, L2 normalize};
 \node[outp, fill=violet!20] (c5) at (0,\yf) {embedding of every point};
 \draw[arr] (c1)--(c2); \draw[arr] (c2)--(c3); \draw[arr] (c3)--(c4); \draw[arr] (c4)--(c5);
@@ -68,7 +68,7 @@
 \end{scope}
 
 % shared distillation loss of the two embedding heads
-\node[loss] at (8.75,\yf-0.6) {distillation from OmniRetriever: KL + cos + InfoNCE};
+\node[loss] at (8.75,\yf-0.6) {distillation from OmniRetriever-HT: KL + cos + InfoNCE};
 
 % separators
 \foreach \x in {1.75, 5.25, 8.75} { \draw[gray!40, dashed] (\x, 0.35) -- (\x, -4.1); }

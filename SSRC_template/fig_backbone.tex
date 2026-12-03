@@ -33,7 +33,7 @@
 \node[font=\scriptsize, align=center, anchor=west] at ( 3.25,-4.1) {6-level\\temporal\\pyramid};
 
 % concat and output
-\node[catbox] (cat) at (0,-6.25) {Concat per level: $\mathbf{F}_l \in \mathbb{R}^{1024 \times T_l}$, \ $l = 0,\ldots,5$};
+\node[catbox] (cat) at (0,-6.25) {Concat per level: $\mathbf{F}_{\ell} \in \mathbb{R}^{1024 \times T_{\ell}}$, \ $\ell = 0,\ldots,5$};
 \draw[arr] (v5) -- (v5 |- cat.north); \draw[arr] (a5) -- (a5 |- cat.north);
 \node[catbox, fill=green!10] (heads) at (0,-7.15) {Recipe conditioning $\rightarrow$ heads};
 \draw[arr] (cat) -- (heads);

@@ -1,4 +1,7 @@
 \documentclass{IEEEtran}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage{cmap}
 \usepackage[utf8]{vietnam}
 
 \usepackage{cite}
@@ -16,8 +19,10 @@ T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \markboth{STUDENT SCIENTIFIC RESEARCH COMMUNICATION, Volume II, 2026}
 {Nguyễn Ngọc Minh \MakeLowercase{\textit{et al.}}: Định Vị Các Bước Recipe Trong Instructional Video Dài}
 \newsavebox{\sotabox}
+\newcommand{\norm}{\mathrm{norm}}
 \begin{document}
-\title{Định Vị Các Bước Recipe Trong Instructional Video Dài Bằng Audio-Visual Multi-Task Learning Và LLM Distillation}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\title{Định Vị Các Bước Recipe Trong Instructional Video Dài Bằng Audio-Visual Multi-Task Learning Và MLLM Distillation}
 \author{\begin{tabular}{c}
 Nguyễn Ngọc Minh\textsuperscript{1}, Phan Công Chiến\textsuperscript{1}, và Trần Nhật Hoàng Anh\textsuperscript{1}\\
 \textsuperscript{1}Khoa Công nghệ Thông tin\\
@@ -25,113 +30,124 @@ Trường Đại học Công nghiệp TP.HCM\\
 Email: \{minhnguyen47431; phancongchien8278; hoanganh.trannhat\}@gmail.com\\
 Code: {\mdseries\itshape\color{blue!70!black}\href{https://github.com/im-xiaoming/instructional-step-grounding}{github.com/im-xiaoming/instructional-step-grounding}}
 \end{tabular}%
-\thanks{Bản thảo nộp ngày 15/11/2026, bản chỉnh sửa nộp ngày 15/11/2026. Nghiên cứu được thực hiện trong khuôn khổ khoá luận tốt nghiệp tại Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp TP. Hồ Chí Minh. Nghiên cứu không nhận tài trợ từ tổ chức nào. Nguyễn Ngọc Minh và Phan Công Chiến đóng góp như nhau cho việc xây dựng mô hình, chạy thực nghiệm và viết bài. Tác giả liên hệ: phancongchien8278@gmail.com.}}
+\thanks{Bản thảo nộp ngày 15/11/2026, bản chỉnh sửa nộp ngày 02/12/2026. Nghiên cứu được thực hiện trong khuôn khổ khoá luận tốt nghiệp tại Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp TP. Hồ Chí Minh. Nghiên cứu không nhận tài trợ từ tổ chức nào. Nguyễn Ngọc Minh và Phan Công Chiến đóng góp như nhau cho việc xây dựng mô hình, chạy thực nghiệm và viết bài. Tác giả liên hệ: phancongchien8278@gmail.com.}}
 
 \maketitle
 
 \begin{abstract}
-Instructional videos are long, and only a small part of each video shows the steps of the task. This paper presents a multi-task audio-visual model for the HT-Step dataset that localizes the steps of a recipe in a video, recognizes the recipe, and produces a multimodal embedding for every localized segment. The model uses precomputed visual and audio features and a two-stream audio-visual backbone with a multi-scale temporal pyramid. The embeddings are distilled from a \emph{seven-billion-parameter} audio-visual retrieval model into our model of 137 million parameters, through a point-wise and a segment-wise head. On the validation split of seen activities, the model reaches a mean average precision of 30.99 for step localization, recognizes the correct recipe for 59.8\% of the videos, and reaches a mean-centered cosine similarity of 0.739 with the embeddings of the large model. As an event-aware multi-vector index, the localized segments raise zero-shot R@1 on YouCook2 from 6.56 to 17.15 over one vector per video, while adding the distilled embeddings lowers it to 14.01.
+Instructional videos are long, and only a small part of each video shows the steps of the task. This paper presents a multi-task audio-visual model for the HT-Step dataset that localizes the steps of a recipe in a video, recognizes the recipe, and produces a multimodal embedding for every localized segment. The model uses precomputed visual and audio features and a two-stream audio-visual backbone with a multi-scale temporal pyramid. The segment embeddings are distilled from OmniRetriever-HT, a seven-billion-parameter audio-visual retrieval model built on a multimodal large language model (MLLM), into our model of 137 million parameters, through a point-wise and a segment-wise head. On the validation split of seen activities, the full model reaches a mean average precision (mAP) of 30.99 on the 510 videos with features and 26.73 on all 600 videos, the 90 unavailable videos being counted as missed. It recognizes the recipe of 59.8\% of the videos and reaches a mean-centered cosine similarity of 0.739 with the teacher embeddings. An ablation on a larger training set shows that localization relies on the visual stream and on the recipe conditioning (mAP $-$13.12 and $-$3.82 when removed), whereas audio and cross-attention leave mAP unchanged and the auxiliary tasks do not help it: a single-task localizer reaches 32.42 against 30.86, and an ActionFormer-T-like configuration run under the same protocol reaches 32.04. Without the ground-truth recipe, mAP falls to 20.14--21.49. As an application, the localized segments form an event-aware multi-vector index for step retrieval. With every parameter locked on the validation split, the index raises zero-shot R@1 on YouCook2 (1,500 videos) from 3.76 with one vector per video to 10.82, but fixed-length windows with the same number of vectors perform on par, and adding the distilled embeddings of the base localizer lowers R@1 by 2.17.
 
-Instructional video thường dài, và chỉ một phần nhỏ của mỗi video thể hiện các bước thực hiện. Bài báo trình bày một mô hình multi-task audio-visual trên bộ dữ liệu HT-Step, đồng thời định vị các bước của recipe trong video (step localization), nhận biết recipe của video (recipe recognition) và tạo multimodal embedding cho mỗi đoạn được định vị. Mô hình dùng visual feature và audio feature trích sẵn cùng một two-stream audio-visual backbone với multi-scale temporal pyramid. Embedding được distill từ một mô hình audio-visual retrieval \emph{bảy tỉ tham số} vào mô hình 137 triệu tham số của chúng tôi, qua một point-wise head và một segment-wise head. Trên validation split của các seen activity, mô hình đạt mean average precision 30,99 cho step localization, nhận biết đúng recipe cho 59,8\% số video, và đạt mean-centered cosine similarity 0,739 so với embedding của mô hình lớn. Dùng làm chỉ mục đa vector theo sự kiện, các đoạn được định vị nâng R@1 zero-shot trên YouCook2 từ 6,56 lên 17,15 so với một vector cho mỗi video; cộng thêm embedding đã distill làm R@1 giảm còn 14,01.
+Video hướng dẫn (instructional video) thường dài, và chỉ một phần nhỏ của mỗi video thể hiện các bước thực hiện. Bài báo trình bày một mô hình đa nhiệm âm thanh--hình ảnh trên bộ dữ liệu HT-Step, đồng thời định vị các bước của recipe trong video, nhận diện recipe của video và tạo embedding đa phương thức cho mỗi đoạn được định vị. Mô hình dùng đặc trưng hình và đặc trưng tiếng trích sẵn, cùng một backbone âm thanh--hình ảnh hai luồng với temporal pyramid nhiều tầng. Embedding của đoạn được chưng cất từ OmniRetriever-HT, một mô hình truy hồi âm thanh--hình ảnh 7 tỉ tham số xây trên mô hình ngôn ngữ lớn đa phương thức (MLLM), vào mô hình 137 triệu tham số của chúng tôi, qua một point-wise head và một segment-wise head. Trên tập kiểm định của các activity đã thấy (val\_seen), mô hình đầy đủ đạt mAP 30,99 trên 510 video có đặc trưng và 26,73 trên đủ 600 video (90 video không tải được tính là bỏ sót), nhận diện đúng recipe cho 59,8\% số video, và đạt mean-centered cosine similarity 0,739 với embedding của teacher. Ablation trên một bản dữ liệu train lớn hơn cho thấy định vị dựa chủ yếu vào luồng hình và recipe conditioning (bỏ đi thì mAP giảm 13,12 và 3,82), còn âm thanh và cross-attention không làm mAP thay đổi, và các nhiệm vụ phụ không giúp định vị: mô hình đơn nhiệm đạt 32,42 so với 30,86, và một cấu hình kiểu ActionFormer-T chạy cùng giao thức đạt 32,04. Khi không có recipe GT, mAP còn 20,14--21,49. Ở phần ứng dụng, các đoạn được định vị tạo thành một chỉ mục đa vector theo sự kiện để truy hồi bước. Với mọi tham số khoá trên tập kiểm định, chỉ mục này nâng R@1 zero-shot trên YouCook2 (1.500 video) từ 3,76 với một vector cho mỗi video lên 10,82, nhưng chỉ ngang cửa sổ cắt đều có cùng số vector, và cộng thêm embedding chưng cất của bộ định vị nền làm R@1 giảm 2,17 điểm.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Audio-visual learning, HT-Step, knowledge distillation, multimodal embedding, step localization.
+Audio-visual learning, HT-Step, knowledge distillation, multimodal embedding, multi-vector retrieval, step localization.
 \end{IEEEkeywords}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig_teaser.pdf}
+% fig_teaser.pdf has no source script: its three teacher labels (Times 6pt, grey, baseline y = 77.18 pt) were removed from the PDF and are drawn here
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[x=1pt,y=1pt,inner sep=0pt,outer sep=0pt]
+\node[anchor=south west] at (0,0) {\includegraphics{fig_teaser.pdf}};
+\foreach \x in {42.954, 209.639, 376.324} {
+  \node[anchor=base west,text=black!73.3,font=\fontsize{6}{7}\selectfont] at (\x,77.18) {Teacher (OmniRetriever-HT, 7B)};
+}
+\end{tikzpicture}}
 \begin{minipage}{0.86\textwidth}
-\caption{Ví dụ trên một video của tập val\_seen (``Make Wonton Soup'', 4 phút). \emph{Hàng trên}: đoạn từ 2:40 đến 3:50, nơi chứa các bước của recipe; thanh \textcolor{red}{đỏ} là đoạn ground truth kèm tên bước, thanh và khung \textcolor{green!50!black}{xanh} là đoạn mô hình dự đoán kèm bước được chọn. Mô hình định vị đúng ba đoạn (IoU 0,83; 0,91; 0,73) và chọn đúng bước cho cả ba, nhưng bỏ sót lần ``Boil the wontons'' thứ hai ở cuối video. \emph{Hàng dưới}: embedding 3584 chiều của từng đoạn, do teacher OmniRetriever (7 tỉ tham số) và do mô hình của chúng tôi (137 triệu tham số) tạo ra. Hai embedding có mean-centered cosine từ 0,76 đến 0,85.}
+\caption{Ví dụ trên một video của tập val\_seen (``Make Wonton Soup'', 4 phút). \emph{Hàng trên}: đoạn từ 2:40 đến 3:50, nơi chứa các bước của recipe; thanh \textcolor{red}{đỏ} là đoạn GT kèm tên bước, thanh và khung \textcolor{green!50!black}{xanh} là đoạn mô hình dự đoán kèm bước được chọn. Mô hình định vị đúng ba đoạn (IoU 0,83; 0,91; 0,73) và chọn đúng bước cho cả ba, nhưng bỏ sót lần ``Boil the wontons'' thứ hai ở cuối video. \emph{Hàng dưới}: embedding 3584 chiều của từng đoạn, do teacher OmniRetriever-HT (7 tỉ tham số) và do mô hình của chúng tôi (137 triệu tham số) tạo ra. Hai embedding có mean-centered cosine từ 0,76 đến 0,85.}
 \label{fig:teaser}
 \end{minipage}
 \end{figure*}
 
 \section{Giới thiệu}
 \label{sec:introduction}
-\IEEEPARstart{I}{nstructional} video, như các video dạy nấu ăn trên YouTube, là cách phổ biến để người xem học một kỹ năng mới. Tuy nhiên, một video như vậy thường dài hàng chục phút, phần lớn thời lượng là lời giới thiệu, khâu chuẩn bị hay trò chuyện, nên người xem khó tìm nhanh đoạn thực hiện một bước cụ thể. Bộ dữ liệu HT-Step~\cite{htstep} gán nhãn thời gian cho các bước của bài viết hướng dẫn (article) trên các video của HowTo100M~\cite{howto100m}; các đoạn được gán nhãn chỉ phủ khoảng 20\% độ dài video. Bài toán \emph{article grounding} của HT-Step yêu cầu: cho một video và recipe của nó, tìm vị trí thời gian của từng bước trong recipe (Hình~\ref{fig:teaser}).
+\IEEEPARstart{V}{ideo} hướng dẫn, như các video dạy nấu ăn trên YouTube, là cách phổ biến để học một kỹ năng mới. Một video như vậy thường dài hàng chục phút, phần lớn thời lượng là lời giới thiệu, khâu chuẩn bị hay trò chuyện, nên người xem khó tìm nhanh đoạn thực hiện một bước cụ thể. Bộ dữ liệu HT-Step~\cite{htstep} gán nhãn thời gian cho các bước của bài hướng dẫn (article, trong bài gọi là \emph{recipe}) trên các video của HowTo100M~\cite{howto100m}; các đoạn có nhãn chỉ phủ khoảng 20\% độ dài video. Bài toán \emph{article grounding} của HT-Step yêu cầu: cho một video và recipe của nó, tìm vị trí thời gian của từng bước trong recipe (Hình~\ref{fig:teaser}).
 
-Bài toán khó vì ba lý do. Thứ nhất, cùng một bước như ``đập trứng vào bát'' có thể dài vài giây hoặc vài phút, nên mô hình cần nhìn video ở nhiều độ phân giải thời gian. Thứ hai, các bước của cùng một recipe trông rất giống nhau, nên việc gán đúng bước cho một đoạn đòi hỏi hiểu cả hình ảnh lẫn văn bản. Thứ ba, ngoài vị trí và tên bước, mỗi đoạn tìm được nên có một embedding mô tả nội dung của chính đoạn đó để có thể dùng lại về sau; các mô hình đa phương thức lớn cho embedding tốt nhưng quá chậm để chạy trên mọi đoạn của mọi video.
+Bài toán khó vì ba lý do. Thứ nhất, cùng một bước như ``đập trứng vào bát'' có thể dài vài giây hoặc vài phút, nên mô hình cần nhìn video ở nhiều độ phân giải thời gian. Thứ hai, các bước của cùng một recipe trông rất giống nhau, nên gán đúng bước cho một đoạn đòi hỏi hiểu cả hình ảnh lẫn văn bản. Thứ ba, ngoài vị trí và tên bước, mỗi đoạn tìm được nên có một embedding mô tả nội dung của chính đoạn đó để dùng lại về sau, ví dụ để truy hồi; các mô hình đa phương thức lớn cho embedding tốt nhưng quá tốn kém để chạy trên mọi đoạn của mọi video.
 
-Các nghiên cứu gần đây như OmniRetriever~\cite{omniretriever} đạt kết quả rất cao trong any-to-any retrieval giữa văn bản, video và âm thanh, nhưng chỉ làm việc trên các đoạn đã cắt sẵn, mỗi đoạn một bước, và với hàng tỉ tham số thì quá tốn kém để chạy trên mọi đoạn của mọi video. Ngược lại, các mô hình temporal localization như ActionFormer~\cite{actionformer} trích xuất được các bước từ một untrimmed video mà vẫn nhỏ gọn.
+OmniRetriever~\cite{omniretriever}, xây trên MLLM WAVE~\cite{wave}, đạt kết quả rất cao trong truy hồi any-to-any giữa văn bản, video và âm thanh, nhưng chỉ làm việc trên các đoạn đã cắt sẵn, mỗi đoạn một bước. Ngược lại, các mô hình định vị hành động theo thời gian như ActionFormer~\cite{actionformer} tìm được các bước trong video chưa cắt mà vẫn nhỏ gọn, nhưng không cho embedding dùng được để truy hồi. Chúng tôi kết hợp hai hướng: một mô hình định vị theo khung ActionFormer, hai luồng hình--tiếng như UniAV~\cite{uniav}, được chưng cất embedding từ OmniRetriever-HT (OmniRetriever tinh chỉnh trên HT-Step). Nhờ vậy mỗi bước được định vị có một embedding nằm trong cùng không gian với embedding của teacher, mà không phải chạy mô hình 7 tỉ tham số trên từng đoạn. Ở đây ``MLLM distillation'' nghĩa là chưng cất vector embedding 3584 chiều của một mô hình truy hồi xây trên MLLM, không phải chưng cất đầu ra văn bản của mô hình ngôn ngữ.
 
-Từ đó, chúng tôi kết hợp kiến trúc của ActionFormer để định vị các bước với teacher--student distillation để distill tri thức từ OmniRetriever. Mỗi bước được định vị nhờ vậy có một embedding nằm trong cùng không gian với embedding của OmniRetriever, mà không cần huấn luyện lại hay chạy mô hình hàng tỉ tham số.
-
-Bài báo đề xuất một mô hình multi-task theo hướng ActionFormer~\cite{actionformer}, mở rộng thành hai luồng audio-visual, và giải đồng thời cả ba việc. Các đóng góp chính gồm:
+Các đóng góp chính gồm:
 \begin{itemize}
-\item Một mô hình step localization theo hướng ActionFormer~\cite{actionformer} có conditioning theo văn bản các bước của recipe, kèm một recipe head và một step classification head cho mỗi đoạn.
-\item Một cách distill embedding của mô hình audio-visual retrieval bảy tỉ tham số vào một point-wise head và một segment-wise head, với cosine loss đã trừ trung bình để khớp với thang đo.
-\item Một ridge regression trên input feature, ghép lúc inference, tăng độ tương đồng với teacher embedding từ 66,01 lên 73,86 mà không cần huấn luyện lại.
-\item Một loạt ablation và phân tích cận trên, cho biết thành phần nào có ích và giới hạn còn lại nằm ở đâu.
-\item Một ứng dụng truy hồi bước trong kho video (Mục~\ref{sec:retrieval}): chỉ mục đa vector theo sự kiện dùng các đoạn và segment-wise head của mô hình cho truy hồi video và định vị khoảnh khắc, kèm một giao thức đánh giá không rò rỉ recipe, multi-positive, tách tập val và benchmark, zero-shot.
+\item Một mô hình định vị bước đa nhiệm theo hướng ActionFormer~\cite{actionformer}, có điều kiện theo văn bản các bước của recipe, kèm một recipe head và phần chọn bước cho mỗi đoạn.
+\item Một cách chưng cất embedding của mô hình truy hồi 7 tỉ tham số vào một point-wise head và một segment-wise head, với hàm mất mát cosine đã trừ trung bình để khớp với thang đo.
+\item Một ridge regression dạng đóng trên đặc trưng đầu vào, ghép lúc suy luận, nâng độ tương đồng với teacher từ 66,01 lên 73,86 mà không cần huấn luyện lại. Riêng ridge regression đã đạt 69,52, cao hơn hai student head ghép lại: giới hạn chính nằm ở đặc trưng đầu vào, không ở kiến trúc head.
+\item Ablation các thành phần chưng cất, theo phương thức và theo nhiệm vụ, kèm một cấu hình kiểu ActionFormer-T chạy cùng giao thức; phân tích cận trên của độ tương đồng; và đo mức giảm của định vị khi phải đoán recipe, tách theo nhóm video đoán đúng và đoán sai recipe.
+\item Một ứng dụng truy hồi bước trong kho video (Mục~\ref{sec:retrieval}): chỉ mục đa vector theo sự kiện cho truy hồi video và định vị khoảnh khắc, kèm một giao thức đánh giá không rò rỉ recipe, multi-positive, tách tập chọn tham số và benchmark zero-shot.
 \end{itemize}
 
 \section{Công trình liên quan}
-\textbf{Temporal action localization.} Các phương pháp hai giai đoạn như BMN~\cite{bmn} và G-TAD~\cite{gtad} sinh proposal rồi mới phân loại. ActionFormer~\cite{actionformer} gộp thành một giai đoạn: tại mỗi điểm của một feature pyramid, mô hình dự đoán trực tiếp xác suất có sự kiện và khoảng cách tới hai biên. Bài báo HT-Step~\cite{htstep} dùng ActionFormer làm mô hình cơ sở và đề xuất ActionFormer-T, có thêm văn bản các bước làm điều kiện. UniAV~\cite{uniav} mở rộng khung này thành hai luồng hình ảnh và âm thanh có cross-attention.
+\textbf{Định vị hành động theo thời gian.} Các phương pháp hai giai đoạn như BMN~\cite{bmn} và G-TAD~\cite{gtad} sinh đề xuất rồi mới phân loại. ActionFormer~\cite{actionformer} gộp thành một giai đoạn: tại mỗi điểm của một feature pyramid, mô hình dự đoán trực tiếp xác suất có sự kiện và khoảng cách tới hai biên. Bài báo HT-Step~\cite{htstep} dùng ActionFormer làm mô hình cơ sở và đề xuất ActionFormer-T, có thêm văn bản các bước làm điều kiện. UniAV~\cite{uniav} mở rộng khung này thành hai luồng hình ảnh và âm thanh có cross-attention, học chung nhiều tác vụ định vị sự kiện (hành động, âm thanh, sự kiện nghe--nhìn) với nhãn là tên lớp cố định.
 
-\textbf{Step grounding trong instructional video.} VINA~\cite{vina} học từ lời thuyết minh thay cho nhãn thời gian. BaGLM~\cite{baglm} và HSD~\cite{hsd} là các phương pháp training-free, dùng trực tiếp một mô hình đa phương thức lớn và xử lý video theo luồng. Các cách này không cần nhãn nhưng độ chính xác định vị còn kém xa cách supervised.
+\textbf{Khác biệt với UniAV và ActionFormer-T.} Mô hình của chúng tôi lấy backbone hai luồng của UniAV và ý tưởng điều kiện theo văn bản bước của ActionFormer-T, nhưng khác ở ba điểm. (i) So với UniAV: đầu ra không phải một tập lớp cố định mà là các bước của một recipe cho trước, nên đặc trưng ở mọi tầng được điều kiện theo văn bản các bước đó (Mục~\ref{sec:recipecond}). (ii) So với ActionFormer-T, vốn là ActionFormer một luồng và luôn cần recipe đúng: mô hình có thêm luồng âm thanh và một recipe head, nên dùng được khi recipe phải đoán (Mục~\ref{sec:predrecipe}). (iii) So với cả hai: mô hình có thêm hai head chưng cất, cho mỗi đoạn một embedding trong không gian của OmniRetriever-HT, dùng trực tiếp được để truy hồi (Mục~\ref{sec:retrieval}).
 
-\textbf{Video--text retrieval.} CLIP~\cite{clip} và CLIP4Clip~\cite{clip4clip} học một không gian chung cho hình ảnh và văn bản bằng contrastive learning. OmniRetriever~\cite{omniretriever}, dựa trên WAVE~\cite{wave}, dùng một mô hình bảy tỉ tham số để đưa video, âm thanh và văn bản vào cùng một không gian 3584 chiều, nhưng chỉ làm việc trên các đoạn đã cắt sẵn.
+\textbf{Step grounding trong video hướng dẫn.} VINA~\cite{vina} học từ lời thuyết minh thay cho nhãn thời gian. BaGLM~\cite{baglm} và HSD~\cite{hsd} không cần huấn luyện, dùng trực tiếp một mô hình đa phương thức lớn và xử lý video theo luồng. Các cách này không cần nhãn nhưng độ chính xác định vị còn kém xa cách có giám sát.
 
-\textbf{Knowledge distillation.} Knowledge distillation~\cite{kd} dạy một student nhỏ bắt chước một teacher lớn; relational knowledge distillation~\cite{rkd} cho student học quan hệ giữa các mẫu. Với embedding, InfoNCE loss~\cite{infonce} thường được dùng, và MoCo~\cite{moco} dùng một hàng đợi negative từ các batch trước. Chúng tôi kết hợp các ý tưởng này để distill embedding của OmniRetriever vào một mô hình step localization nhỏ.
+\textbf{Truy hồi video--văn bản.} CLIP~\cite{clip} và CLIP4Clip~\cite{clip4clip} học một không gian chung cho hình ảnh và văn bản bằng contrastive learning. OmniRetriever~\cite{omniretriever}, dựa trên WAVE~\cite{wave}, dùng một mô hình 7 tỉ tham số để đưa video, âm thanh và văn bản vào cùng một không gian 3584 chiều, nhưng chỉ làm việc trên các đoạn đã cắt sẵn.
+
+\textbf{Knowledge distillation.} Knowledge distillation~\cite{kd} dạy một student nhỏ bắt chước một teacher lớn; relational knowledge distillation~\cite{rkd} cho student học quan hệ giữa các mẫu. Với embedding, hàm mất mát InfoNCE~\cite{infonce} thường được dùng, và MoCo~\cite{moco} dùng một hàng đợi mẫu âm từ các batch trước. Chúng tôi kết hợp các ý tưởng này để chưng cất embedding của OmniRetriever-HT vào một mô hình định vị bước nhỏ.
 
 \section{Phương pháp}
 
 \subsection{Dữ liệu vào và bài toán}
-Với mỗi video và danh sách các bước của recipe, mô hình tìm đoạn $(t_s, t_e)$ của từng bước. Đồng thời, mô hình đoán recipe của video và tạo cho mỗi đoạn một embedding $\hat{\mathbf{s}} \in \mathbb{R}^{3584}$ gần với teacher embedding $\mathbf{t}$ của đoạn đó.
+\label{sec:input}
+Với mỗi video và danh sách các bước của recipe, mô hình tìm đoạn $(t_s, t_e)$ của từng bước. Đồng thời, mô hình đoán recipe của video và tạo cho mỗi đoạn một embedding $\hat{\mathbf{s}} \in \mathbb{R}^{D}$, $D = 3584$, gần với teacher embedding $\mathbf{t} \in \mathbb{R}^{D}$ của đoạn đó. Mọi vector trong bài là vector cột.
 
-Mọi feature được trích sẵn từ trước bằng các mô hình đã huấn luyện:
+Mọi đặc trưng được trích sẵn từ trước bằng các mô hình đã huấn luyện:
 \begin{itemize}
-\item \emph{Visual feature}: mỗi giây một vector 768 chiều từ InternVideo2~\cite{internvideo2} tinh chỉnh trên Kinetics-400.
-\item \emph{Audio feature}: mỗi giây một vector 768 chiều từ BEATs~\cite{beats}.
+\item \emph{Đặc trưng hình}: mỗi giây một vector 768 chiều từ InternVideo2~\cite{internvideo2} tinh chỉnh trên Kinetics-400.
+\item \emph{Đặc trưng tiếng}: mỗi giây một vector 768 chiều từ BEATs~\cite{beats}.
 \item \emph{Văn bản các bước}: mỗi bước trong 4958 bước được mã hoá bằng text encoder của InternVideo2 thành một vector 512 chiều.
-\item \emph{Teacher embedding}: với mỗi đoạn GT, OmniRetriever~\cite{omniretriever} nhận khung hình và âm thanh của đoạn, trả về một embedding 3584 chiều.
+\item \emph{Teacher embedding}: với mỗi đoạn GT, OmniRetriever-HT nhận 8 khung hình và âm thanh của đoạn, trả về một embedding $\mathbf{t}$ đã chuẩn hoá L2. Đoạn không có teacher embedding bị loại khỏi các hàm mất mát chưng cất bằng mặt nạ.
 \end{itemize}
+Mọi video được lấy mẫu lại về $T = 256$ điểm theo thời gian.
 
-\subsection{Backbone audio-visual}
-Mô hình theo khung của ActionFormer~\cite{actionformer}; backbone gồm hai luồng hình ảnh và âm thanh có cross-attention giữa hai luồng như UniAV~\cite{uniav}. Mỗi luồng đi qua hai lớp tích chập, ba khối transformer ở độ phân giải gốc, rồi năm khối transformer có giảm mẫu hai lần sau mỗi khối, tạo temporal pyramid sáu tầng với bước nhảy $1, 2, \ldots, 32$. Ở mỗi tầng, hai luồng trao đổi thông tin qua cross-attention. Feature của hai luồng (mỗi luồng 512 kênh) được nối lại thành $\mathbf{F}_l \in \mathbb{R}^{1024 \times T_l}$, tổng cộng $P = 504$ điểm trên sáu tầng (Hình~\ref{fig:backbone}).
+\textbf{Teacher OmniRetriever-HT.} Mọi cấu hình trong bài, ở cả Mục~IV lẫn Mục~V, dùng cùng một teacher là OmniRetriever-HT, trừ các lượt ablation ở Mục~\ref{sec:modal} (dùng một checkpoint sớm hơn của cùng lượt tinh chỉnh, xem mục đó). Mô hình này bắt đầu từ OmniRetriever-7B~\cite{omniretriever}, tức WAVE-7B~\cite{wave} kèm adapter LoRA~\cite{lora} đã công bố, rồi tinh chỉnh tiếp adapter này trên 43.261 đoạn bước của 6.993 video HT-Step train, với câu huấn luyện dạng ``$\langle$activity$\rangle$: $\langle$headline$\rangle$'' và hàm mất mát InfoNCE đối xứng giữa văn bản và clip âm thanh--hình ảnh (batch 32, learning rate $10^{-4}$, tối đa 2 epoch; checkpoint chọn theo R@1 văn bản$\to$clip trên val\_seen). Chỉ các ma trận LoRA (6.881.280 tham số) được huấn luyện; WAVE-7B, bộ mã hoá âm thanh và các head chiếu giữ đóng băng. Chất lượng truy hồi của OmniRetriever-HT được báo cáo ở Mục~\ref{sec:omniht}.
+
+\subsection{Backbone âm thanh--hình ảnh}
+Mô hình theo khung của ActionFormer~\cite{actionformer}; backbone gồm hai luồng hình ảnh và âm thanh có cross-attention giữa hai luồng như UniAV~\cite{uniav}. Mỗi luồng đi qua hai lớp tích chập, ba khối transformer ở độ phân giải gốc, rồi năm khối transformer có giảm mẫu hai lần sau mỗi khối, tạo temporal pyramid sáu tầng $\ell = 0, \ldots, 5$ với bước nhảy $1, 2, \ldots, 32$ và độ dài $T_\ell = T/2^\ell$. Ở mỗi tầng, hai luồng trao đổi thông tin qua cross-attention. Đặc trưng của hai luồng (mỗi luồng 512 kênh) được nối lại thành $\mathbf{F}_\ell \in \mathbb{R}^{1024 \times T_\ell}$ (mỗi cột là một thời điểm), tổng cộng $P = \sum_\ell T_\ell = 504$ điểm trên sáu tầng (Hình~\ref{fig:backbone}).
 
 \begin{figure}[t]
 \centering
 \resizebox{\columnwidth}{!}{\input{fig_backbone}}
-\caption{Backbone audio-visual. Hai chuỗi feature đầu vào (visual feature từ InternVideo2 và audio feature từ BEATs, mỗi chuỗi $768 \times T$ với $T = 256$) được xử lý bởi hai luồng riêng có cùng cấu trúc: hai lớp Conv1D để chiếu feature về 512 kênh, ba khối transformer ở độ phân giải gốc, rồi năm khối transformer, mỗi khối giảm độ dài chuỗi đi một nửa. Kết quả là một temporal pyramid sáu tầng với độ dài $T, T/2, \ldots, T/32$: tầng mịn phù hợp với các bước ngắn, tầng thô phù hợp với các bước dài. Ở mỗi tầng, hai luồng trao đổi thông tin qua cross-attention (mũi tên đỏ), để âm thanh bổ sung cho hình ảnh và ngược lại. Cuối cùng, feature của hai luồng được nối lại thành $\mathbf{F}_l$ có 1024 kênh ở mỗi tầng $l$, làm đầu vào cho recipe conditioning và các head.}
+\caption{Backbone âm thanh--hình ảnh. Hai chuỗi đặc trưng đầu vào (đặc trưng hình từ InternVideo2 và đặc trưng tiếng từ BEATs, mỗi chuỗi $768 \times T$ với $T = 256$) được xử lý bởi hai luồng riêng có cùng cấu trúc: hai lớp Conv1D để chiếu về 512 kênh, ba khối transformer ở độ phân giải gốc, rồi năm khối transformer, mỗi khối giảm độ dài chuỗi đi một nửa. Kết quả là một temporal pyramid sáu tầng với độ dài $T, T/2, \ldots, T/32$: tầng mịn phù hợp với các bước ngắn, tầng thô phù hợp với các bước dài. Ở mỗi tầng, hai luồng trao đổi thông tin qua cross-attention (mũi tên đỏ). Cuối cùng, đặc trưng của hai luồng được nối lại thành $\mathbf{F}_\ell$ có 1024 kênh ở mỗi tầng $\ell$, làm đầu vào cho recipe conditioning và các head.}
 \label{fig:backbone}
 \end{figure}
 
 \subsection{Recipe conditioning}
-Theo ý tưởng của ActionFormer-T~\cite{htstep}, feature ở mọi tầng được chú ý tới văn bản các bước của recipe. Gọi $\mathbf{E} \in \mathbb{R}^{C \times 512}$ là vector văn bản của $C$ bước. Với mỗi tầng,
+\label{sec:recipecond}
+Theo ý tưởng của ActionFormer-T~\cite{htstep}, đặc trưng ở mọi tầng được chú ý tới văn bản các bước của recipe. Gọi $\mathbf{E} \in \mathbb{R}^{C \times 512}$ là ma trận văn bản của $C$ bước (mỗi hàng một bước). Với mỗi tầng $\ell$,
 \begin{equation}
 \label{eq:artc}
 \begin{aligned}
-\mathbf{K} &= \mathrm{LN}(\mathbf{E}\mathbf{W}) + \mathbf{O},\\
-\mathbf{F}'_l &= \mathbf{F}_l + \mathrm{MHA}\big(\mathrm{LN}(\mathbf{F}_l),\ \mathbf{K},\ \mathbf{K}\big),
+\mathbf{K} &= \mathrm{LN}(\mathbf{E}\mathbf{W}_{e}) + \mathbf{O},\\
+\mathbf{F}'_\ell &= \mathbf{F}_\ell + \Big(\mathbf{M}_\ell\, \mathrm{MHA}\big(\mathrm{LN}(\mathbf{F}_\ell^{\top}),\ \mathbf{K},\ \mathbf{K}\big)\Big)^{\top},
 \end{aligned}
 \end{equation}
-trong đó $\mathbf{F}_l$ là feature của tầng $l$, $\mathbf{W}$ là ma trận chiếu, $\mathrm{LN}$ là LayerNorm, $\mathbf{O}$ là embedding vị trí của bước trong recipe, $\mathbf{K}$ là key và value của $C$ bước. Lớp chiếu ra của khối attention được khởi tạo bằng 0, nên lúc đầu $\mathbf{F}'_l = \mathbf{F}_l$. Cùng một khối (chung trọng số) được dùng cho cả sáu tầng (Hình~\ref{fig:recipecond}).
+trong đó $\mathbf{W}_{e} \in \mathbb{R}^{512 \times 1024}$ là ma trận chiếu, $\mathrm{LN}$ là LayerNorm, $\mathbf{O} \in \mathbb{R}^{C \times 1024}$ là embedding vị trí của bước trong recipe, $\mathbf{K} \in \mathbb{R}^{C \times 1024}$ là key và value của $C$ bước, $\mathrm{LN}(\mathbf{F}_\ell^{\top}) \in \mathbb{R}^{T_\ell \times 1024}$ là query, $\mathrm{MHA}$ là multi-head attention 8 head với đầu ra $T_\ell \times 1024$, và $\mathbf{M}_\ell \in \{0,1\}^{T_\ell \times T_\ell}$ là ma trận chéo bỏ các vị trí padding. Lớp chiếu ra của khối attention được khởi tạo bằng 0, nên lúc đầu $\mathbf{F}'_\ell = \mathbf{F}_\ell$. Cùng một khối (chung trọng số) được dùng cho cả sáu tầng (Hình~\ref{fig:recipecond}).
 
 \begin{figure}[t]
 \centering
 \resizebox{\columnwidth}{!}{\input{fig_recipe_cond}}
-\caption{Recipe conditioning. Văn bản các bước của recipe ($C$ bước, mỗi bước một vector 512 chiều) được chiếu lên 1024 chiều, chuẩn hoá bằng LayerNorm và cộng với embedding thứ tự của bước trong recipe, tạo thành key và value. Feature $\mathbf{F}_l$ của mỗi tầng, sau LayerNorm, đóng vai trò query. Nhờ multi-head attention (8 head), mỗi thời điểm trong video tìm những bước của recipe giống nó nhất và lấy thông tin từ các bước đó. Kết quả qua một lớp chiếu ra, nhân với mask để bỏ các vị trí padding, rồi được cộng residual vào $\mathbf{F}_l$, cho feature $\mathbf{F}'_l$. Lớp chiếu ra được khởi tạo bằng 0, nên lúc bắt đầu huấn luyện khối này chưa làm thay đổi feature và chỉ dần học cách dùng văn bản. Cùng một khối được dùng cho cả sáu tầng của pyramid.}
+\caption{Recipe conditioning. Văn bản các bước của recipe ($C$ bước, mỗi bước một vector 512 chiều) được chiếu lên 1024 chiều, chuẩn hoá bằng LayerNorm và cộng với embedding thứ tự của bước trong recipe, tạo thành key và value. Đặc trưng $\mathbf{F}_\ell$ của mỗi tầng, sau LayerNorm, đóng vai trò query. Nhờ multi-head attention (8 head), mỗi thời điểm trong video tìm những bước của recipe giống nó nhất và lấy thông tin từ các bước đó. Kết quả qua một lớp chiếu ra, nhân với mask để bỏ các vị trí padding, rồi được cộng residual vào $\mathbf{F}_\ell$, cho $\mathbf{F}'_\ell$. Lớp chiếu ra được khởi tạo bằng 0, nên lúc bắt đầu huấn luyện khối này chưa làm thay đổi đặc trưng. Cùng một khối được dùng cho cả sáu tầng.}
 \label{fig:recipecond}
 \end{figure}
 
-\subsection{Localization head và step classification}
-Hình~\ref{fig:heads} cho cấu trúc bên trong của các head chính. Trên $\mathbf{F}'_l$, ba convolutional head dùng chung trọng số giữa các tầng:
+\subsection{Head định vị và chọn bước}
+Hình~\ref{fig:heads} cho cấu trúc bên trong của các head chính. Trên $\mathbf{F}'_\ell$, ba head tích chập dùng chung trọng số giữa các tầng:
 \begin{itemize}
-\item Event head cho xác suất điểm nằm trong một bước, học bằng focal loss~\cite{focal}.
+\item Event head cho xác suất một điểm nằm trong một bước, học bằng focal loss~\cite{focal}.
 \item Boundary head cho khoảng cách tới hai biên của bước, học bằng DIoU loss~\cite{diou}, kèm một điểm chất lượng IoU để xếp hạng.
 \item Embedding head cho mỗi điểm một vector 512 chiều, học bằng InfoNCE so với vector văn bản các bước.
 \end{itemize}
-Lúc inference, điểm của một đoạn là tích của xác suất sự kiện và điểm chất lượng; các đoạn được gộp bằng soft-NMS.
+Lúc suy luận, điểm của một đoạn là tích của xác suất sự kiện và điểm chất lượng; các đoạn được gộp bằng soft-NMS.
 
-Để chọn bước cho một đoạn, khối \emph{SegmentContext} gộp feature tầng 0 trong đoạn bằng attention pooling, ghép thêm trung bình cả video và vị trí tương đối của đoạn, rồi qua một MLP. Vector thu được được so cosine với văn bản các bước của recipe, và bước có điểm cao nhất được chọn.
+Để chọn bước cho một đoạn, khối \emph{SegmentContext} gộp đặc trưng tầng $\ell = 0$ trong đoạn bằng attention pooling, ghép thêm trung bình cả video và vị trí tương đối của đoạn, rồi qua một MLP. Vector thu được được so cosine với văn bản các bước của recipe, và bước có điểm cao nhất được chọn.
 
 \begin{figure*}[t]
 \centering
 \resizebox{\textwidth}{!}{\input{fig_heads}}
-\caption{Các head chính của mô hình. \emph{Event head} cho biết mỗi thời điểm có nằm trong một bước hay không. \emph{Boundary head} cho biết bước đó bắt đầu và kết thúc ở đâu, kèm một điểm chất lượng dùng để xếp hạng các đoạn. \emph{Point-wise head} và \emph{segment-wise head} (màu tím) tạo multimodal embedding cho mỗi thời điểm và cho cả đoạn, được distill từ OmniRetriever. Chữ đỏ in nghiêng là loss của mỗi đầu ra.}
+\caption{Các head chính của mô hình. \emph{Event head} cho biết mỗi thời điểm có nằm trong một bước hay không. \emph{Boundary head} cho biết bước đó bắt đầu và kết thúc ở đâu, kèm một điểm chất lượng dùng để xếp hạng các đoạn. \emph{Point-wise head} và \emph{segment-wise head} (màu tím) tạo embedding đa phương thức cho mỗi thời điểm và cho cả đoạn, được chưng cất từ OmniRetriever-HT. Chữ đỏ in nghiêng là hàm mất mát của mỗi đầu ra.}
 \label{fig:heads}
 \end{figure*}
 
@@ -141,75 +157,114 @@ Recipe head đoán recipe của video trong 617 recipe:
 \label{eq:art}
 \begin{aligned}
 &\mathbf{v} = \mathrm{MLP}\big([\,\mathrm{mean}_t(\mathbf{F}_0);\ \mathrm{max}_t(\mathbf{F}_0)\,]\big),\\
-&\mathbf{u}_a = \mathbf{W}_t\, \bar{\mathbf{e}}_a + \mathbf{b}_a,\\
+&\mathbf{u}_a = \mathbf{W}_{a}\, \bar{\mathbf{e}}_a + \mathbf{b}_a,\\
 &z_a = \gamma \cos(\mathbf{v}, \mathbf{u}_a),
 \end{aligned}
 \end{equation}
-trong đó $\mathbf{F}_0$ là feature tầng 0 trước conditioning, $\mathbf{v}$ là vector video, $\bar{\mathbf{e}}_a$ là trung bình văn bản các bước của recipe $a$, $\mathbf{W}_t$ là ma trận chiếu, $\mathbf{b}_a$ là vector học được của recipe $a$ (khởi tạo bằng 0), $\gamma$ là nhiệt độ học được và $z_a$ là điểm của recipe $a$. Head học bằng cross-entropy trên $z_a$.
+trong đó $\mathbf{F}_0 \in \mathbb{R}^{1024 \times T}$ là đặc trưng tầng 0 trước conditioning; $\mathrm{mean}_t$ và $\mathrm{max}_t$ lấy theo các thời điểm thật (bỏ padding), mỗi phép cho một vector 1024 chiều; $[\cdot;\cdot]$ là phép nối, cho vector 2048 chiều; MLP gồm hai lớp tuyến tính $2048 \to 512 \to 512$ với GELU, cho vector video $\mathbf{v} \in \mathbb{R}^{512}$; $\bar{\mathbf{e}}_a \in \mathbb{R}^{512}$ là trung bình văn bản các bước của recipe $a$; $\mathbf{W}_{a} \in \mathbb{R}^{512 \times 512}$ là ma trận chiếu; $\mathbf{b}_a \in \mathbb{R}^{512}$ là vector học được của recipe $a$ (khởi tạo bằng 0); $\gamma$ là nhiệt độ học được và $z_a$ là điểm của recipe $a$. Head học bằng cross-entropy trên $z_a$.
 
-\subsection{Distillation cho multimodal embedding}
-Teacher embedding $\mathbf{t}$ (đã chuẩn hoá L2) là vector mà OmniRetriever tính cho từng đoạn GT, từ 8 khung hình và âm thanh của đoạn. Hai student head dự đoán vector này:
+\subsection{Chưng cất embedding đa phương thức}
+Teacher embedding $\mathbf{t}$ là vector OmniRetriever-HT của từng đoạn GT. Hai student head dự đoán vector này:
 \begin{itemize}
-\item \emph{Point-wise head}: một nhánh của embedding head, cho mỗi điểm nằm trong một đoạn GT một vector 3584 chiều.
-\item \emph{Segment-wise head}: biết trước thời điểm đầu và cuối của đoạn, lấy mọi điểm của sáu tầng nằm trong đoạn, cộng embedding của tầng, rồi gộp bằng attention pooling với 8 truy vấn và một MLP ẩn 4096 chiều. Một nhánh tuyến tính trên trung bình các điểm trong đoạn được cộng song song.
+\item \emph{Point-wise head}: một nhánh của embedding head, cho mỗi điểm $i$ của pyramid một vector $\hat{\mathbf{s}}^{\mathrm{pt}}_i \in \mathbb{R}^{D}$, học trên các điểm nằm trong một đoạn GT.
+\item \emph{Segment-wise head}: biết trước thời điểm đầu và cuối của đoạn $g$, lấy mọi điểm của sáu tầng nằm trong đoạn, cộng embedding của tầng, rồi gộp bằng attention pooling với 8 truy vấn và một MLP ẩn 4096 chiều; một nhánh tuyến tính trên trung bình các điểm trong đoạn được cộng song song. Đầu ra là $\hat{\mathbf{s}}^{\mathrm{seg}}_g \in \mathbb{R}^{D}$. Head này nhận một đoạn bất kỳ, nên tính được vector cho cả đoạn không có nhãn.
 \end{itemize}
-Các teacher embedding rất giống nhau: vector trung bình $\boldsymbol{\mu}$ của chúng trên tập huấn luyện đã có cosine khoảng 0,80 với teacher embedding của một đoạn bất kỳ. Nói cách khác, phần lớn mỗi teacher embedding là phần chung $\boldsymbol{\mu}$, còn thông tin riêng của từng đoạn chỉ nằm ở phần lệch nhỏ quanh $\boldsymbol{\mu}$. Vì vậy, thay vì dự đoán cả vector, hai head lấy sẵn $\boldsymbol{\mu}$ và chỉ dự đoán phần lệch đó:
+Các teacher embedding rất giống nhau: vector trung bình $\boldsymbol{\mu} \in \mathbb{R}^{D}$ của chúng trên tập huấn luyện đã có cosine khoảng 0,80 với teacher embedding của một đoạn bất kỳ. Phần lớn mỗi teacher embedding là phần chung $\boldsymbol{\mu}$, còn thông tin riêng của từng đoạn nằm ở phần lệch nhỏ quanh $\boldsymbol{\mu}$. Vì vậy mỗi head lấy sẵn $\boldsymbol{\mu}$ và chỉ dự đoán phần lệch:
 \begin{equation}
 \label{eq:dev}
-\hat{\mathbf{s}} = \frac{\boldsymbol{\mu} + \alpha\,\mathbf{r}}{\lVert \boldsymbol{\mu} + \alpha\,\mathbf{r} \rVert},
+\hat{\mathbf{s}} = \norm(\boldsymbol{\mu} + \alpha\,\mathbf{r}), \qquad \norm(\mathbf{x}) = \mathbf{x} / \lVert \mathbf{x} \rVert,
 \end{equation}
-trong đó $\mathbf{r}$ là đầu ra của mạng và $\alpha$ là một hệ số học được, khởi tạo bằng 0,01 để student bắt đầu gần $\boldsymbol{\mu}$.
+trong đó $\mathbf{r} \in \mathbb{R}^{D}$ là đầu ra của mạng và $\alpha$ là một hệ số vô hướng học được, khởi tạo bằng 0,01 để student bắt đầu gần $\boldsymbol{\mu}$.
 
-Mỗi head được học bằng ba loss trên các đoạn của batch:
+Gọi $\mathcal{B}$ là tập teacher embedding của các đoạn trong batch và $\mathbf{B} \in \mathbb{R}^{D \times |\mathcal{B}|}$ là ma trận có các cột là các vector đó. Mỗi head được học bằng ba hàm mất mát trên các đoạn của batch:
 \begin{align}
-\mathcal{L}_{\mathrm{kd}} &= \mathrm{KL}\big(\sigma(\mathbf{t}^{\top}\mathbf{T}/\tau)\ \big\|\ \sigma(\hat{\mathbf{s}}^{\top}\mathbf{T}/\tau)\big), \label{eq:kd}\\
+\mathcal{L}_{\mathrm{kd}} &= \mathrm{KL}\big(\sigma(\mathbf{B}^{\top}\mathbf{t}/\tau)\ \big\|\ \sigma(\mathbf{B}^{\top}\hat{\mathbf{s}}/\tau)\big), \label{eq:kd}\\
 \mathcal{L}_{\mathrm{cos}} &= 1 - \cos\big(\hat{\mathbf{s}} - \boldsymbol{\mu},\ \mathbf{t} - \boldsymbol{\mu}\big), \label{eq:cos}\\
-\mathcal{L}_{\mathrm{nce}} &= -\log \frac{\exp(\hat{\mathbf{s}}^{\top}\mathbf{t}/\tau)}{\sum_{\mathbf{t}' \in \mathbf{T} \cup \mathcal{Q}} \exp(\hat{\mathbf{s}}^{\top}\mathbf{t}'/\tau)}, \label{eq:nce}
+\mathcal{L}_{\mathrm{nce}} &= -\log \frac{\exp(\hat{\mathbf{s}}^{\top}\mathbf{t}/\tau)}{\sum_{\mathbf{t}' \in \mathcal{B} \cup \mathcal{Q}} \exp(\hat{\mathbf{s}}^{\top}\mathbf{t}'/\tau)}, \label{eq:nce}
 \end{align}
-với $\mathbf{T}$ là các teacher embedding trong batch, $\mathcal{Q}$ là hàng đợi 8192 teacher embedding của các batch trước, $\sigma$ là softmax và $\tau = 0{,}05$. Hàm~\eqref{eq:kd} dạy student quan hệ giữa đoạn này với các đoạn khác, \eqref{eq:cos} kéo student về đúng teacher sau khi trừ phần chung, còn \eqref{eq:nce} dạy student phân biệt teacher của mình với teacher của các đoạn khác.
+với $\mathcal{Q}$ là hàng đợi 8192 teacher embedding của các batch trước, $\sigma$ là softmax và $\tau = 0{,}05$. Hàm~\eqref{eq:kd} dạy student quan hệ giữa đoạn này với các đoạn khác, \eqref{eq:cos} kéo student về đúng teacher sau khi trừ phần chung, còn \eqref{eq:nce} dạy student phân biệt teacher của mình với teacher của các đoạn khác.
 
-\subsection{Ridge regression lúc inference}
-Với mỗi đoạn, ta lấy trung bình và max của input feature (hình ảnh và âm thanh) trong đoạn, cùng trung bình cả video, được $\mathbf{x} \in \mathbb{R}^{d}$ ($d = 4608$). Sau khi chuẩn hoá từng chiều, một ridge regression được giải dạng đóng trên $N$ đoạn huấn luyện:
+\subsection{Ridge regression và vector cuối của một đoạn}
+Với mỗi đoạn, ta lấy trung bình và max của đặc trưng đầu vào (hình và tiếng, 1536 chiều) trong đoạn, cùng trung bình cả video, được $\mathbf{x} \in \mathbb{R}^{d}$, $d = 4608$; $\tilde{\mathbf{x}}$ là $\mathbf{x}$ sau khi chuẩn hoá từng chiều theo trung bình và độ lệch chuẩn trên tập huấn luyện. Một ridge regression được giải dạng đóng trên $N$ đoạn huấn luyện có teacher embedding:
 \begin{equation}
 \label{eq:ridge}
-\mathbf{W} = \big(\mathbf{X}^{\top}\mathbf{X} + \lambda \mathbf{I}\big)^{-1} \mathbf{X}^{\top} \big(\mathbf{Y} - \boldsymbol{\mu}\big), \quad \lambda = 3000.
+\boldsymbol{\Theta} = \big(\tilde{\mathbf{X}}^{\top}\tilde{\mathbf{X}} + \lambda \mathbf{I}_d\big)^{-1} \tilde{\mathbf{X}}^{\top} \big(\mathbf{Y} - \mathbf{1}_N \boldsymbol{\mu}^{\top}\big), \quad \lambda = 3000,
 \end{equation}
-trong đó mỗi hàng của $\mathbf{X} \in \mathbb{R}^{N \times d}$ là vector $\mathbf{x}$ của một đoạn huấn luyện, mỗi hàng của $\mathbf{Y} \in \mathbb{R}^{N \times D}$ là teacher embedding của đoạn đó ($D = 3584$), $\boldsymbol{\mu}$ được trừ khỏi từng hàng, $\mathbf{I}$ là ma trận đơn vị, $\lambda$ là hệ số regularization và $\mathbf{W} \in \mathbb{R}^{d \times D}$ là ma trận hồi quy.
-Lúc inference, vector của hai student head (đã chuẩn hoá và cộng với nhau) được cộng với vector ridge $\hat{\mathbf{s}}_{\mathrm{r}} = \mathrm{norm}(\mathbf{x}\mathbf{W} + \boldsymbol{\mu})$, với $\mathrm{norm}$ là chuẩn hoá L2, rồi chuẩn hoá lại. Bước này không cần huấn luyện lại mô hình.
+trong đó hàng thứ $n$ của $\tilde{\mathbf{X}} \in \mathbb{R}^{N \times d}$ là $\tilde{\mathbf{x}}_n^{\top}$ của đoạn huấn luyện thứ $n$, hàng thứ $n$ của $\mathbf{Y} \in \mathbb{R}^{N \times D}$ là $\mathbf{t}_n^{\top}$, $\mathbf{1}_N$ là vector toàn số 1, $\mathbf{I}_d$ là ma trận đơn vị và $\boldsymbol{\Theta} \in \mathbb{R}^{d \times D}$ là ma trận hồi quy. Bước này không cần huấn luyện lại mô hình.
 
-\subsection{Loss tổng}
+Lúc suy luận, vector cuối của một đoạn GT $g$ được ghép từ ba nguồn:
+\begin{equation}
+\label{eq:combine}
+\begin{aligned}
+\hat{\mathbf{s}}^{\mathrm{pt}}_g &= \norm\Big(\textstyle\sum_{i \in \mathcal{P}_g} \hat{\mathbf{s}}^{\mathrm{pt}}_i\Big), \qquad
+\hat{\mathbf{s}}^{\mathrm{r}}_g = \norm\big(\boldsymbol{\Theta}^{\top}\tilde{\mathbf{x}}_g + \boldsymbol{\mu}\big),\\
+\hat{\mathbf{s}}^{\mathrm{hd}}_g &= \norm\big(\hat{\mathbf{s}}^{\mathrm{pt}}_g + \hat{\mathbf{s}}^{\mathrm{seg}}_g\big), \qquad
+\hat{\mathbf{s}}_g = \norm\big(\hat{\mathbf{s}}^{\mathrm{hd}}_g + \hat{\mathbf{s}}^{\mathrm{r}}_g\big),
+\end{aligned}
+\end{equation}
+trong đó $\mathcal{P}_g$ là tập các điểm của pyramid được gán cho đoạn $g$ (cùng các điểm dương dùng khi huấn luyện); nếu $\mathcal{P}_g$ rỗng thì $\hat{\mathbf{s}}^{\mathrm{pt}}_g = \hat{\mathbf{s}}^{\mathrm{seg}}_g$. Vì mọi thành phần đều đã chuẩn hoá L2, mỗi phép cộng trong~\eqref{eq:combine} là cộng với trọng số bằng nhau. Bảng~\ref{tab:main} báo cáo riêng từng thành phần.
+
+\subsection{Hàm mất mát tổng}
 \begin{equation}
 \label{eq:total}
 \begin{split}
-\mathcal{L} = {} & \mathcal{L}_{\mathrm{ev}} + \mathcal{L}_{\mathrm{reg}} + \mathcal{L}_{\mathrm{iou}} + 0{,}2\,\mathcal{L}_{\mathrm{emb}} + 0{,}2\,\mathcal{L}_{\mathrm{seg}} + 0{,}5\,\mathcal{L}_{\mathrm{art}} \\
-& + \sum_{h \in \{\mathrm{point},\,\mathrm{span}\}} \big(0{,}2\,\mathcal{L}^{h}_{\mathrm{kd}} + 2\,\mathcal{L}^{h}_{\mathrm{cos}} + 0{,}5\,\mathcal{L}^{h}_{\mathrm{nce}}\big),
+\mathcal{L} = {} & \mathcal{L}_{\mathrm{ev}} + \mathcal{L}_{\mathrm{reg}} + \mathcal{L}_{\mathrm{iou}} + 0{,}2\,\mathcal{L}_{\mathrm{emb}} + 0{,}2\,\mathcal{L}_{\mathrm{ctx}} + 0{,}5\,\mathcal{L}_{\mathrm{art}} \\
+& + \sum_{h \in \{\mathrm{pt},\,\mathrm{seg}\}} \big(0{,}2\,\mathcal{L}^{h}_{\mathrm{kd}} + 2\,\mathcal{L}^{h}_{\mathrm{cos}} + 0{,}5\,\mathcal{L}^{h}_{\mathrm{nce}}\big),
 \end{split}
 \end{equation}
-trong đó $\mathcal{L}_{\mathrm{seg}}$ là InfoNCE giữa vector của SegmentContext và văn bản các bước, $\mathcal{L}_{\mathrm{art}}$ là cross-entropy của recipe head.
+trong đó $\mathcal{L}_{\mathrm{ev}}$, $\mathcal{L}_{\mathrm{reg}}$, $\mathcal{L}_{\mathrm{iou}}$ là hàm mất mát của event head, boundary head và điểm chất lượng IoU, $\mathcal{L}_{\mathrm{emb}}$ là InfoNCE giữa embedding head và văn bản các bước, $\mathcal{L}_{\mathrm{ctx}}$ là InfoNCE giữa vector của SegmentContext và văn bản các bước, $\mathcal{L}_{\mathrm{art}}$ là cross-entropy của recipe head.
 
-\section{Thực nghiệm}
+\section{Thực nghiệm trên HT-Step}
 
 \subsection{Dữ liệu}
-Mô hình được huấn luyện trên train split của HT-Step. Máy chủ chấm điểm test split của HT-Step đã đóng, nên chúng tôi đánh giá trên validation split của các seen activity (val\_seen). Đây cũng là tập đánh giá của nhiều công trình về step grounding trên HT-Step: VINA~\cite{vina} báo cáo kết quả trên tập này, còn BaGLM~\cite{baglm} và HSD~\cite{hsd} dùng nó làm tập đánh giá chính và chạy lại NaSVA, UniTime trên cùng tập để so sánh. Tập val\_seen gồm 600 video thuộc 120 activity. HT-Step chỉ cung cấp ID YouTube của video, và 90 video đã bị xoá hoặc chuyển sang riêng tư nên không còn tải được; chúng tôi trích được feature cho 510 video còn lại, với 2990 đoạn GT.
+Mô hình được huấn luyện trên train split của HT-Step. Máy chủ chấm điểm test split của HT-Step đã đóng, nên chúng tôi đánh giá trên validation split của các activity đã thấy (val\_seen). Đây cũng là tập đánh giá của nhiều công trình về step grounding trên HT-Step: VINA~\cite{vina} báo cáo kết quả trên tập này, còn BaGLM~\cite{baglm} và HSD~\cite{hsd} dùng nó làm tập đánh giá chính và chạy lại NaSVA, UniTime trên cùng tập. Tập val\_seen gồm 600 video thuộc 120 activity. HT-Step chỉ cung cấp ID YouTube của video, và 90 video đã bị xoá hoặc chuyển sang riêng tư; chúng tôi trích được đặc trưng cho 510 video còn lại, với 2990 đoạn GT. Bảng~\ref{tab:data} tổng hợp mọi tập dữ liệu dùng trong bài, kể cả YouCook2 ở Mục~\ref{sec:retrieval}.
+
+\begin{table*}[t]
+\caption{Các tập dữ liệu dùng trong bài}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\centering
+\footnotesize
+\begin{tabular}{|p{130pt}|c|c|c|p{210pt}|}
+\hline
+Tập & Video & Đoạn / câu & Dài TB (s) & Ghi chú \\
+\hline
+HT-Step train, có nhãn & 17.472 & 103.293 & 394 & 617 recipe, 433 activity, 4958 bước; đoạn TB 14,9 s \\
+\quad train bộ định vị & 5.826 & 36.026 & -- & có đặc trưng hình + tiếng \\
+\quad có teacher embedding & 5.431 & 33.445 & -- & 7,16\% đoạn thiếu teacher \\
+\quad train mở rộng & 7.149 & 43.144 & 400 & dùng ở Mục~\ref{sec:seed}, \ref{sec:modal} \\
+\quad train OmniRetriever-HT & 6.993 & 43.261 & -- & có mp4 cắt được \\
+\hline
+HT-Step val\_seen & 600 & 3.441 & 383 & 120 activity; đoạn TB 15,9 s \\
+\quad có đặc trưng (val) & 510 & 2.990 & -- & 5,86 bước / video; trung vị 351 s \\
+\quad có đặc trưng, bản mở rộng & 512 & 3.003 & 391 & dùng ở Mục~\ref{sec:modal} \\
+\hline
+YouCook2 (train + val) & 1.790 & -- & -- & có nhãn \\
+\quad kho benchmark & 1.500 & 11.590 & -- & 7,73 bước / video; 0 ID trùng HT-Step \\
+\hline
+\end{tabular}
+\end{table*}
+
+Ở tập train, chỉ 5.826 trong 17.472 video có nhãn (33,3\%) có đặc trưng: phần còn lại gồm các video không còn tải được từ YouTube và các video chưa được trích đặc trưng trong giới hạn tài nguyên tính toán; chúng tôi không ghi nhận riêng tỉ lệ của từng nguyên nhân. Trong 36.026 đoạn train có đặc trưng, 2.581 đoạn (7,16\%) không có teacher embedding: 2.321 đoạn không có mp4, 89 mp4 không tải hoặc chuyển đổi được và 171 lỗi mã hoá. Sau khi nộp bài, việc trích đặc trưng được làm tiếp: bản dữ liệu mở rộng có đặc trưng cho 7.149 video train (40,9\%) và 512 video val\_seen. Danh sách ID của 512 video val\_seen này được công bố cùng mã nguồn.
 
 \subsection{Thang đo}
 \begin{itemize}
-\item \textbf{mAP}: thang đo article grounding chính thức của HT-Step, trung bình trên các ngưỡng tIoU 0,3:0,1:0,7 và trên các activity. Một dự đoán đúng khi trùng đủ một đoạn GT của cùng video; bước dự đoán chỉ dùng để lọc.
-\item \textbf{R@0,5} và \textbf{mIoU}: với mỗi video có $n$ đoạn GT, lấy $n$ dự đoán điểm cao nhất; R@0,5 là tỉ lệ đoạn GT có IoU tốt nhất từ 0,5 trở lên.
+\item \textbf{mAP}: thang đo article grounding chính thức của HT-Step, trung bình trên các ngưỡng tIoU 0,3:0,1:0,7 và trên các activity. Một dự đoán đúng khi trùng đủ một đoạn GT của cùng video và cùng bước.
+\item \textbf{R@0,5} và \textbf{mIoU}: với mỗi video có $n$ đoạn GT, lấy $n$ dự đoán điểm cao nhất; R@0,5 là tỉ lệ đoạn GT có IoU tốt nhất từ 0,5 trở lên, mIoU là trung bình IoU tốt nhất đó.
 \item \textbf{Acc}: tỉ lệ đoạn GT, trong số các đoạn đã khớp với IoU từ 0,3, được gán đúng bước.
 \item \textbf{ArtAcc}: tỉ lệ video được đoán đúng recipe trong 617 recipe.
 \item \textbf{OmniCosC}: trung bình $100 \cdot \cos(\hat{\mathbf{s}} - \boldsymbol{\mu}, \mathbf{t} - \boldsymbol{\mu})$ trên các đoạn GT. Trừ $\boldsymbol{\mu}$ để chỉ phần riêng của từng đoạn được chấm; dự đoán $\boldsymbol{\mu}$ cho mọi đoạn được khoảng 0.
-\item \textbf{OmniR@1}: tỉ lệ đoạn mà teacher embedding của chính nó gần student nhất trong 2990 teacher embedding của validation split; chọn ngẫu nhiên được khoảng 0,03.
+\item \textbf{OmniR@1}: tỉ lệ đoạn mà teacher embedding của chính nó gần student nhất trong 2990 teacher embedding của val\_seen; chọn ngẫu nhiên được khoảng 0,03.
 \end{itemize}
 
 \subsection{Cài đặt}
-Mô hình được huấn luyện bằng AdamW, batch 32, learning rate $3 \cdot 10^{-4}$ (lớp chiếu văn bản $3 \cdot 10^{-3}$), weight decay $10^{-4}$, 2 epoch linear warmup rồi cosine decay trong 13 epoch, drop path 0,1. Mô hình được đánh giá bằng exponential moving average (EMA, hệ số 0,999) của trọng số. Lúc huấn luyện, video bị cắt ngẫu nhiên (giữ 95--100\% độ dài). Việc huấn luyện dừng sớm khi không thang đo nào trong mAP, ArtAcc, OmniCosC tăng thêm ít nhất 0,3 trong 2 epoch liên tiếp; checkpoint được chọn theo mAP. Mỗi lượt huấn luyện mất khoảng 26 phút trên một GPU A100.
+Mô hình được huấn luyện bằng AdamW, batch 32, learning rate $3 \cdot 10^{-4}$ (lớp chiếu văn bản $3 \cdot 10^{-3}$), weight decay $10^{-4}$, 2 epoch warmup tuyến tính rồi cosine decay trong 13 epoch, drop path 0,1. Mô hình được đánh giá bằng exponential moving average (EMA, hệ số 0,999) của trọng số. Lúc huấn luyện, video bị cắt ngẫu nhiên (giữ 95--100\% độ dài) và recipe đưa vào luôn là recipe GT. Huấn luyện dừng sớm khi không thang đo nào trong mAP, ArtAcc, OmniCosC tăng thêm ít nhất 0,3 trong 2 epoch liên tiếp; checkpoint được chọn theo mAP. Mỗi lượt huấn luyện mất khoảng 26 phút trên một GPU A100. Teacher của mọi lượt là OmniRetriever-HT (Mục~\ref{sec:input}), trừ các lượt ở Mục~\ref{sec:modal}.
 
 \subsection{Kết quả chính}
-Bảng~\ref{tab:main} cho kết quả của mô hình đầy đủ. Ghép ridge regression không thay đổi các thang đo định vị nhưng nâng OmniCosC từ 66,01 lên 73,86 và OmniR@1 từ 69,00 lên 69,90. Ghép tốt hơn cả từng phần riêng, cho thấy hai student head và ridge regression nắm được những phần khác nhau của teacher embedding.
+Bảng~\ref{tab:main} cho kết quả của mô hình đầy đủ, ký hiệu (f) ở Bảng~\ref{tab:ablation}. Trên 510 video có đặc trưng, mô hình đạt mAP 30,99; trên đủ 600 video, với 90 video không tải được tính là bỏ sót toàn bộ, mAP là 26,73 (Bảng~\ref{tab:sota}). Ghép ridge regression không thay đổi các thang đo định vị nhưng nâng OmniCosC từ 66,01 lên 73,86 và OmniR@1 từ 69,00 lên 69,90. Đáng chú ý là riêng ridge regression, một phép chiếu tuyến tính từ đặc trưng đầu vào, đã đạt OmniCosC 69,52, cao hơn hai student head ghép lại (66,01), dù OmniR@1 thấp hơn hẳn (60,00 so với 69,00). Ghép cả ba tốt hơn từng phần riêng: hai student head và ridge regression nắm được những phần khác nhau của teacher embedding.
 
 \begin{table}[t]
-\caption{Kết quả của mô hình đầy đủ trên val\_seen (510 video)}
+\caption{Kết quả của mô hình đầy đủ (f) trên val\_seen (510 video, recipe GT)}
 \label{tab:main}
 \centering
 \setlength{\tabcolsep}{4pt}
@@ -220,19 +275,19 @@ mAP & R@0,5 & mIoU & Acc & ArtAcc & \\
 30,99 & 36,09 & 34,45 & 70,06 & 59,80 & \\
 \hline
 \hline
-Multimodal embedding & \multicolumn{2}{c|}{OmniCosC} & \multicolumn{2}{c|}{OmniR@1} & \\
+Embedding, theo~\eqref{eq:combine} & \multicolumn{2}{c|}{OmniCosC} & \multicolumn{2}{c|}{OmniR@1} & \\
 \hline
-Segment-wise head & \multicolumn{2}{c|}{64,86} & \multicolumn{2}{c|}{67,22} & \\
-Point-wise head & \multicolumn{2}{c|}{64,14} & \multicolumn{2}{c|}{68,90} & \\
-Hai head ghép & \multicolumn{2}{c|}{66,01} & \multicolumn{2}{c|}{69,00} & \\
-Ridge regression & \multicolumn{2}{c|}{69,52} & \multicolumn{2}{c|}{60,00} & \\
-\textbf{Hai head + ridge} & \multicolumn{2}{c|}{\textbf{73,86}} & \multicolumn{2}{c|}{\textbf{69,90}} & \\
+Segment-wise head $\hat{\mathbf{s}}^{\mathrm{seg}}$ & \multicolumn{2}{c|}{64,86} & \multicolumn{2}{c|}{67,22} & \\
+Point-wise head $\hat{\mathbf{s}}^{\mathrm{pt}}$ & \multicolumn{2}{c|}{64,14} & \multicolumn{2}{c|}{68,90} & \\
+Hai head ghép $\hat{\mathbf{s}}^{\mathrm{hd}}$ & \multicolumn{2}{c|}{66,01} & \multicolumn{2}{c|}{69,00} & \\
+Ridge regression $\hat{\mathbf{s}}^{\mathrm{r}}$ & \multicolumn{2}{c|}{69,52} & \multicolumn{2}{c|}{60,00} & \\
+\textbf{Hai head + ridge} $\hat{\mathbf{s}}$ & \multicolumn{2}{c|}{\textbf{73,86}} & \multicolumn{2}{c|}{\textbf{69,90}} & \\
 \hline
 \end{tabular}
 \end{table}
 
 \subsection{So sánh với các công trình khác}
-Bảng~\ref{tab:sota} so mAP với các công trình khác. Cột trung bình của các bài so sánh là trung bình trên các ngưỡng tIoU 0,3 đến 0,7, cùng cách tính với mAP của chúng tôi. Các số của bài HT-Step được chấm trên test split, còn lại trên val\_seen, nên phép so chỉ mang tính tham khảo. Mô hình của chúng tôi vượt xa các phương pháp training-free và weakly supervised, và xấp xỉ ActionFormer-T supervised. Khi chấm trên cả 600 video của val\_seen, trong đó 90 video không tải được không có dự đoán nào và mọi đoạn GT của chúng bị tính là bỏ sót, mAP của các bước khớp hoàn toàn và khớp một phần với bài viết lần lượt là 29,92 và 22,47, so với 29,6 và 20,4 của ActionFormer trên test split~\cite{htstep}. Ngược lại, R@1 của step grounding (thời điểm được chọn cho mỗi bước có nằm trong một đoạn GT của bước đó không) chỉ đạt 37,96, thấp hơn VINA (39,1)~\cite{vina} và các phương pháp training-free (54--57)~\cite{baglm,hsd}: mô hình được tối ưu cho việc định vị đoạn và xếp hạng theo mAP, còn thời điểm cho R@1 chỉ được lấy đơn giản là tâm của đoạn có điểm cao nhất.
+Bảng~\ref{tab:sota} so mAP với các công trình khác. Cột trung bình là trung bình trên các ngưỡng tIoU 0,3 đến 0,7, cùng cách tính với mAP của chúng tôi, và mọi số của chúng tôi được chấm bằng mã chấm chính thức của HT-Step. Các số của bài HT-Step được chấm trên test split với đặc trưng khác, nên phép so với ba dòng đầu chỉ mang tính tham khảo. Để so cùng giao thức, chúng tôi chạy một cấu hình kiểu ActionFormer-T bằng chính mã của mình: chỉ luồng hình (đặc trưng tiếng thay bằng 0), có recipe conditioning, không recipe head và không chưng cất, huấn luyện và chấm trên cùng dữ liệu, cùng mã chấm với một lượt chạy lại của (f) (hai dòng cuối của Bảng~\ref{tab:sota}, chi tiết ở Mục~\ref{sec:modal}). Cấu hình này đạt mAP 32,04, cao hơn (f) 1,17 điểm. Đây không phải mã gốc của ActionFormer-T (luồng hình vẫn đi qua backbone hai luồng của chúng tôi), nhưng cho thấy trên cùng giao thức, mô hình đa nhiệm không định vị tốt hơn một bộ định vị đơn nhiệm chỉ dùng hình. Mô hình vượt xa các phương pháp không cần huấn luyện và giám sát yếu chấm trên cùng 600 video. Trên cả 600 video, mAP của các bước khớp hoàn toàn và khớp một phần với bài viết lần lượt là 29,92 và 22,47, so với 29,6 và 20,4 của ActionFormer trên test split~\cite{htstep}. Ngược lại, R@1 của step grounding (thời điểm được chọn cho mỗi bước có nằm trong một đoạn GT của bước đó không) chỉ đạt 37,96, thấp hơn VINA (39,1)~\cite{vina} và các phương pháp không cần huấn luyện (54--57)~\cite{baglm,hsd}: mô hình được tối ưu cho việc định vị đoạn và xếp hạng theo mAP, còn thời điểm cho R@1 chỉ được lấy đơn giản là tâm của đoạn có điểm cao nhất.
 
 \begin{table*}[t]
 \caption{So sánh mAP article grounding với các công trình khác}
@@ -241,7 +296,7 @@ Bảng~\ref{tab:sota} so mAP với các công trình khác. Cột trung bình c�
 \sbox{\sotabox}{%
 \begin{tabular}{|l|l|l|c|c|c|c|}
 \hline
-Phương pháp & Cách học & Tập chấm$^{*}$ & @0,3 & @0,5 & @0,7 & TB 0,3--0,7 \\
+Phương pháp & Cách học & Tập chấm$^{\ast}$ & @0,3 & @0,5 & @0,7 & TB 0,3--0,7 \\
 \hline
 ActionFormer~\cite{htstep} & supervised & test seen & -- & -- & -- & 25,4 \\
 ActionFormer-T~\cite{htstep} & supervised & test seen & 36,9 & 26,5 & 15,3 & 26,3 \\
@@ -252,19 +307,22 @@ BaGLM, InternVL2.5-8B~\cite{baglm} & training-free & val\_seen (600) & 15,90 & 6
 UniTime-7B (trong~\cite{hsd}) & grounding câu & val\_seen (600) & 19,92 & 11,48 & 5,52 & 12,27 \\
 HSD, Qwen3-VL-8B~\cite{hsd} & training-free & val\_seen (600) & 26,45 & 13,78 & 6,16 & 15,13 \\
 \hline
-\textbf{Của chúng tôi} & supervised & val\_seen (600) & 37,72 & 27,41 & 14,42 & 26,73 \\
-\textbf{Của chúng tôi} & supervised & val\_seen (510) & \textbf{43,58} & \textbf{31,71} & 16,92 & \textbf{30,99} \\
+\textbf{Của chúng tôi}, mô hình đầy đủ (f) & supervised & val\_seen (600) & 37,72 & 27,41 & 14,42 & 26,73 \\
+\textbf{Của chúng tôi}, mô hình đầy đủ (f) & supervised & val\_seen (510) & \textbf{43,58} & \textbf{31,71} & 16,92 & 30,99 \\
+\hline
+Kiểu ActionFormer-T, chạy lại cùng giao thức$^{\dagger}$ & supervised & val\_seen (512) & -- & -- & -- & \textbf{32,04} \\
+\textbf{Của chúng tôi}, (f) chạy lại cùng giao thức$^{\dagger}$ & supervised & val\_seen (512) & -- & -- & -- & 30,86 \\
 \hline
 \end{tabular}}
 \usebox{\sotabox}\\[2pt]
-\parbox{\wd\sotabox}{\footnotesize $^{*}$val\_seen (600): chấm bằng mã chấm chính thức trên cả 600 video, 90 video không tải được bị tính là bỏ sót toàn bộ, cùng cách chấm với các công trình khác. val\_seen (510): chỉ chấm trên 510 video có feature.}
+\parbox{\wd\sotabox}{\footnotesize $^{\ast}$val\_seen (600): chấm bằng mã chấm chính thức trên cả 600 video, 90 video không tải được bị tính là bỏ sót toàn bộ, cùng tập chấm với các công trình khác. val\_seen (510): chỉ chấm trên 510 video có đặc trưng. test seen: số công bố trong~\cite{htstep}, khác tập chấm và khác đặc trưng. $^{\dagger}$Bản dữ liệu mở rộng (7.149 video train, 512 video val\_seen có đặc trưng), một seed, cùng mã và cùng mã chấm (Mục~\ref{sec:modal}); chỉ ghi lại mAP trung bình.}
 \end{table*}
 
-\subsection{Ablation study}
-Bảng~\ref{tab:ablation} cho kết quả khi thêm dần từng thành phần; mỗi dòng từ (a) đến (f) thêm thay đổi vào dòng ngay trên, còn dòng (g) bỏ InfoNCE khỏi mô hình đầy đủ (f). Mọi dòng được chấm lại từ checkpoint được chọn theo mAP của mỗi lượt, bằng đúng phiên bản mã đã huấn luyện lượt đó.
+\subsection{Ablation các thành phần}
+Bảng~\ref{tab:ablation} cho kết quả khi thêm dần từng thành phần; mỗi dòng từ (a) đến (f) thêm thay đổi vào dòng ngay trên, còn dòng (g) bỏ InfoNCE khỏi mô hình đầy đủ (f). Mọi dòng được chấm lại từ checkpoint được chọn theo mAP của mỗi lượt, bằng đúng phiên bản mã đã huấn luyện lượt đó. Cấu hình nền (a) là bộ định vị dùng ở phần ứng dụng (Mục~\ref{sec:retrieval}); dòng (a) ở đây là một lượt huấn luyện khác của cùng cấu hình.
 
 \begin{table*}[t]
-\caption{Thêm dần từng thành phần (val\_seen, 510 video)}
+\caption{Thêm dần từng thành phần (val\_seen, 510 video, recipe GT, teacher OmniRetriever-HT)}
 \label{tab:ablation}
 \centering
 \footnotesize
@@ -273,12 +331,12 @@ Bảng~\ref{tab:ablation} cho kết quả khi thêm dần từng thành phần; 
 \hline
 Cấu hình & mAP & R@0,5 & mIoU & Acc & ArtAcc & OmniCosC & OmniR@1 \\
 \hline
-(a) Mô hình gốc: SegmentContext lấy trung bình, segment-wise head chỉ dùng tầng 0, distillation bằng KL + cos & 30,55 & 36,29 & 34,88 & 66,50 & \textbf{61,57} & 71,84 & 50,07 \\
+(a) Cấu hình nền: SegmentContext lấy trung bình, segment-wise head chỉ dùng tầng 0, chưng cất bằng KL + cos & 30,55 & 36,29 & 34,88 & 66,50 & \textbf{61,57} & 71,84 & 50,07 \\
 (b) + SegmentContext dùng attention pooling & 30,87 & 35,62 & 34,39 & 66,83 & 58,24 & 71,85 & 51,30 \\
 (c) + InfoNCE có hàng đợi, segment-wise head dùng cả 6 tầng & 29,57 & 34,95 & 34,39 & 67,93 & 60,59 & 67,71 & 65,38 \\
 (d) + nhánh tuyến tính, phần lệch quanh $\boldsymbol{\mu}$, cos trừ trung bình, ghép hai head & 30,29 & 35,89 & 34,60 & 68,41 & 59,02 & 65,81 & 67,63 \\
 (e) + cắt ngẫu nhiên nhẹ hơn (95--100\%) & 30,99 & 36,09 & 34,45 & \textbf{70,06} & 59,80 & 66,01 & 69,00 \\
-(f) + ridge regression lúc inference (mô hình đầy đủ) & 30,99 & 36,09 & 34,45 & \textbf{70,06} & 59,80 & 73,86 & \textbf{69,90} \\
+(f) + ridge regression lúc suy luận (mô hình đầy đủ) & 30,99 & 36,09 & 34,45 & \textbf{70,06} & 59,80 & 73,86 & \textbf{69,90} \\
 \hline
 (g) (f) bỏ InfoNCE của hai student head (chỉ KL + cos) & \textbf{31,09} & \textbf{36,62} & \textbf{35,40} & 69,12 & 59,61 & \textbf{74,83} & 62,47 \\
 \hline
@@ -290,13 +348,87 @@ Một số nhận xét:
 \item \textbf{InfoNCE đổi OmniCosC lấy OmniR@1.} Từ (b) sang (c), OmniR@1 tăng từ 51,30 lên 65,38 nhưng OmniCosC giảm từ 71,85 xuống 67,71. InfoNCE dạy student gần teacher của mình \emph{hơn} các teacher khác, chứ không kéo student \emph{sát} teacher.
 \item \textbf{Cắt ngẫu nhiên nhẹ hơn giúp định vị.} Từ (d) sang (e), mAP tăng 0,70 và Acc tăng 1,65.
 \item \textbf{Ridge regression bù lại phần OmniCosC đã mất.} Dòng (f) đạt OmniCosC 73,86, cao hơn cả dòng (a) không dùng InfoNCE, trong khi vẫn giữ OmniR@1 gần 70.
-\item \textbf{Bỏ InfoNCE khỏi mô hình đầy đủ xác nhận lại sự đánh đổi trên.} Dòng (g) tăng OmniCosC lên 74,83 và mAP lên 31,09, nhưng OmniR@1 giảm 7,43 điểm, còn 62,47. Chúng tôi giữ (f) làm mô hình đầy đủ vì embedding của nó phân biệt các đoạn tốt hơn hẳn, trong khi mAP chỉ kém 0,10, nằm trong dao động.
+\item \textbf{Bỏ InfoNCE khỏi mô hình đầy đủ xác nhận lại sự đánh đổi trên.} Dòng (g) tăng OmniCosC lên 74,83 và mAP lên 31,09, nhưng OmniR@1 giảm 7,43 điểm, còn 62,47. Chúng tôi giữ (f) làm mô hình đầy đủ vì embedding của nó phân biệt các đoạn tốt hơn hẳn, trong khi mAP chỉ kém 0,10, nằm trong dao động giữa các seed (Mục~\ref{sec:seed}).
 \end{itemize}
 
-Một số thay đổi khác đã thử nhưng không giữ: (i) gộp feature cả sáu tầng cho recipe head (ArtAcc tốt nhất 60,20 với trung bình và max, 56,67 với attention pooling, so với 60,59 khi chỉ dùng tầng 0, hai cách đầu chạy với batch 64); (ii) khởi tạo Xavier cho mọi head, làm mAP giảm 0,3, ArtAcc giảm 1,0 và OmniCosC giảm 0,4 so với cách khởi tạo cũ trên cùng cấu hình; (iii) batch 64 với cùng learning rate, làm mAP giảm khoảng 1,5; (iv) $T = 320$ thay cho 256, làm mAP giảm 0,7.
+Một số thay đổi khác đã thử nhưng không giữ: (i) gộp đặc trưng cả sáu tầng cho recipe head (ArtAcc tốt nhất 60,20 với trung bình và max, 56,67 với attention pooling, so với 60,59 khi chỉ dùng tầng 0; hai cách đầu chạy với batch 64); (ii) khởi tạo Xavier cho mọi head, làm mAP giảm 0,3, ArtAcc giảm 1,0 và OmniCosC giảm 0,4 so với cách khởi tạo cũ trên cùng cấu hình; (iii) batch 64 với cùng learning rate, làm mAP giảm khoảng 1,5; (iv) $T = 320$ thay cho 256, làm mAP giảm 0,7.
+
+Bảng~\ref{tab:ablation} chỉ tách các thành phần của phần chưng cất và của SegmentContext; đóng góp của từng phương thức và từng nhiệm vụ được tách ở Mục~\ref{sec:modal}.
+
+\subsection{Độ ổn định theo seed}
+\label{sec:seed}
+Các dòng của Bảng~\ref{tab:ablation} mỗi dòng chỉ chạy một seed, và checkpoint, hệ số $\lambda$ cùng các lựa chọn thiết kế đều được chọn trên val\_seen, nên các chênh lệch nhỏ cần đọc thận trọng. Để ước lượng dao động theo seed, chúng tôi chạy lại cấu hình (f) với ba seed trên một bản dữ liệu train mở rộng sau khi nộp bài (7.149 video có đặc trưng, 6.754 video có teacher embedding): mAP đạt $31{,}30 \pm 0{,}30$ trên 510 video và $27{,}03 \pm 0{,}21$ trên 600 video (trung bình $\pm$ độ lệch chuẩn qua 3 seed), với OmniCosC 74,08 và OmniR@1 70,30. Kết quả 30,99 của Bảng~\ref{tab:main} nằm trong khoảng một độ lệch chuẩn của trung bình này. Các chênh lệch mAP dưới khoảng 0,5 điểm giữa các dòng của Bảng~\ref{tab:ablation} vì vậy chưa đủ để kết luận.
+
+\subsection{Ablation theo phương thức và theo nhiệm vụ}
+\label{sec:modal}
+Để tách đóng góp của âm thanh, hình ảnh và của từng nhiệm vụ, chúng tôi huấn luyện lại mô hình đầy đủ (f) và tám biến thể trên bản dữ liệu mở rộng (7.149 video train, Bảng~\ref{tab:data}), mỗi biến thể một seed, cùng siêu tham số, cùng luật dừng sớm và chọn checkpoint theo mAP, chấm trên 512 video val\_seen có đặc trưng của bản dữ liệu này (Bảng~\ref{tab:modal}). Vì dữ liệu khác, các dòng chỉ so với dòng (f) của chính bảng này, không so với Bảng~\ref{tab:ablation}. Bỏ một phương thức là thay đặc trưng của nó bằng 0 cả lúc huấn luyện, lúc chấm và ở đầu vào của ridge regression. Bỏ cross-attention là cho mỗi khối cross-attention chú ý tới chính luồng của nó thay vì luồng kia, giữ nguyên số tham số. Bỏ recipe conditioning là bỏ phép cộng ở~\eqref{eq:artc}. Bỏ chưng cất là đặt trọng số của $\mathcal{L}^{h}_{\mathrm{kd}}$, $\mathcal{L}^{h}_{\mathrm{cos}}$, $\mathcal{L}^{h}_{\mathrm{nce}}$ về 0; bỏ recipe head là đặt trọng số của $\mathcal{L}_{\mathrm{art}}$ về 0. Teacher của các lượt này không phải checkpoint cuối của OmniRetriever-HT mà là checkpoint ở step 1014 (0,75 epoch) của cùng lượt tinh chỉnh, có R@1 văn bản$\to$clip trên val\_seen 13,58 so với 14,45 của checkpoint cuối (step 2704); bộ teacher embedding này phủ 5.465 video train và chỉ 179 video val\_seen. Vì vậy mAP, Acc, ArtAcc của bảng so được giữa các dòng, nhưng OmniCosC và OmniR@1 tính trên 179 video có teacher embedding, không so trực tiếp với Bảng~\ref{tab:main} và Bảng~\ref{tab:ablation}. Theo Mục~\ref{sec:seed}, độ lệch chuẩn của mAP qua ba seed là 0,30, nên chênh lệch dưới khoảng 0,6 điểm (hai độ lệch chuẩn) chưa đủ để kết luận.
+
+\begin{table*}[t]
+\caption{Ablation theo phương thức và theo nhiệm vụ (bản dữ liệu mở rộng, val\_seen 512 video, một seed mỗi dòng)}
+\label{tab:modal}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{7.2cm}|c|c|c|c|c|c|c|c|}
+\hline
+Cấu hình & mAP & $\Delta$mAP & mAP$^{\mathrm{s}}$ & Acc & Acc$^{\mathrm{s}}$ & ArtAcc & OmniCosC & OmniR@1 \\
+\hline
+(f) Mô hình đầy đủ: hình + tiếng, cross-attention, recipe conditioning, recipe head, chưng cất & 30,86 & -- & 30,22 & 66,90 & 65,29 & 62,30 & 75,59 & 71,76 \\
+\hline
+Chỉ hình (đặc trưng tiếng = 0) & 30,82 & $-$0,04 & 30,28 & 69,13 & 68,17 & \textbf{63,87} & 75,28 & 68,70 \\
+Chỉ tiếng (đặc trưng hình = 0) & 17,74 & $-$13,12 & 16,84 & 41,48 & 40,11 & 6,64 & 57,77 & 31,76 \\
+Hai luồng, không cross-attention & 30,93 & $+$0,07 & 30,20 & 67,18 & 65,50 & 62,11 & 75,62 & 71,67 \\
+Không recipe conditioning & 27,04 & $-$3,82 & 21,49 & 62,18 & 48,02 & 62,70 & 75,05 & 71,11 \\
+\hline
+Không chưng cất & 30,42 & $-$0,44 & 30,03 & 63,86 & 63,29 & 61,52 & 53,71$^{\ddagger}$ & 37,69$^{\ddagger}$ \\
+Không recipe head & 31,52 & $+$0,65 & 30,91$^{\S}$ & \textbf{69,73} & 67,85$^{\S}$ & -- & \textbf{75,81} & \textbf{73,24} \\
+Đơn nhiệm: chỉ định vị (không chưng cất, không recipe head) & \textbf{32,42} & $+$1,56 & \textbf{31,75}$^{\S}$ & 66,20 & 65,16$^{\S}$ & -- & 50,67$^{\ddagger}$ & 39,44$^{\ddagger}$ \\
+\hline
+Kiểu ActionFormer-T: chỉ hình, đơn nhiệm, có recipe conditioning & 32,04 & $+$1,17 & 31,11$^{\S}$ & 69,27 & \textbf{67,82}$^{\S}$ & -- & 51,24$^{\ddagger}$ & 32,87$^{\ddagger}$ \\
+\hline
+\end{tabular}\\[2pt]
+\parbox{0.95\textwidth}{\footnotesize mAP, Acc: recipe GT. mAP$^{\mathrm{s}}$, Acc$^{\mathrm{s}}$: bước của mỗi đoạn được chọn trong cả 4958 bước, cộng $0{,}5 \log p(\text{recipe của bước})$ từ recipe head; recipe conditioning vẫn dùng recipe GT (Mục~\ref{sec:predrecipe}). OmniCosC, OmniR@1: lúc validation, đã ghép ridge regression; teacher là checkpoint step 1014 của OmniRetriever-HT, chỉ có cho 179 video val\_seen. $^{\ddagger}$Hai student head không được huấn luyện. $^{\S}$Recipe head không được huấn luyện, $p(\text{recipe})$ gần đều nên mọi bước cạnh tranh gần như ngang nhau. --: không có recipe head.}
+\end{table*}
+
+Một số nhận xét:
+\begin{itemize}
+\item \textbf{Hình ảnh là nguồn thông tin chính.} Chỉ dùng tiếng, mAP giảm 13,12 điểm và ArtAcc giảm từ 62,30 xuống 6,64.
+\item \textbf{Âm thanh và cross-attention không giúp định vị.} Bỏ âm thanh làm mAP thay đổi $-$0,04 và Acc còn tăng 2,23; bỏ cross-attention làm mAP thay đổi $+$0,07, đều trong dao động theo seed. Âm thanh chỉ giúp embedding: bỏ âm thanh, OmniR@1 giảm từ 71,76 xuống 68,70, hợp lý vì teacher OmniRetriever-HT nghe âm thanh gốc.
+\item \textbf{Recipe conditioning là thành phần quan trọng nhất sau luồng hình.} Bỏ nó, mAP giảm 3,82 và Acc giảm 4,72.
+\item \textbf{Các nhiệm vụ phụ không giúp định vị.} Bỏ recipe head làm mAP tăng 0,65; bỏ chưng cất làm mAP giảm 0,44 (trong dao động) nhưng Acc giảm 3,04; bỏ cả hai, mô hình đơn nhiệm đạt mAP 32,42, cao hơn (f) 1,56 điểm, khoảng năm lần độ lệch chuẩn theo seed. Như vậy học đa nhiệm đổi khoảng 1,6 mAP lấy recipe head (ArtAcc 62,30) và embedding cho mỗi đoạn (OmniR@1 71,76 so với 39,44 khi không chưng cất); lợi ích của nó là một mô hình làm được cả ba việc trong một lượt chạy, không phải định vị tốt hơn.
+\item \textbf{Cấu hình kiểu ActionFormer-T} (chỉ hình, đơn nhiệm) đạt 32,04, cao hơn (f) 1,17 điểm và kém mô hình đơn nhiệm hai luồng 0,38 điểm, chênh lệch sau nằm trong dao động theo seed.
+\end{itemize}
+
+\subsection{Khi phải đoán recipe}
+\label{sec:predrecipe}
+Recipe conditioning~\eqref{eq:artc} dùng văn bản các bước của recipe GT, đúng như thiết lập article grounding của HT-Step, và recipe GT còn giới hạn tập bước được chọn cho mỗi đoạn. Chúng tôi đo mức phụ thuộc này theo ba cách.
+
+\emph{Bỏ hoàn toàn recipe GT ở cấu hình nền.} Chạy cùng một checkpoint của cấu hình nền (a) (bộ định vị dùng ở Mục~\ref{sec:retrieval}) trên cùng 510 video với hai đầu vào: danh sách bước của recipe GT, và danh sách bước của recipe mà recipe head xếp hạng nhất, dùng cho cả conditioning lẫn việc chọn bước. mAP giảm từ 30,31 xuống 20,14 (ArtAcc 59,61).
+
+\emph{Bỏ recipe GT khỏi việc chọn bước ở mô hình đầy đủ.} Trên bản dữ liệu mở rộng, bước của mỗi đoạn được chọn trong cả 4958 bước, cộng $0{,}5 \log p(\text{recipe của bước})$ từ recipe head, còn conditioning vẫn dùng recipe GT (mAP$^{\mathrm{s}}$ ở Bảng~\ref{tab:modal}). mAP của (f) chỉ giảm từ 30,86 xuống 30,22 và Acc từ 66,90 xuống 65,29. Tách 512 video theo recipe top-1 của recipe head (Bảng~\ref{tab:predsplit}): ở 319 video đoán đúng, kết quả không đổi; ở 193 video đoán sai, mAP giảm 2,28 và Acc giảm 6,08. Một bước khớp tốt với đoạn vẫn thắng được qua một recipe có xác suất đủ cao dù không đứng đầu. mAP theo nhóm không so trực tiếp được với mAP trên cả 512 video, vì AP được tính gộp trên các video cùng activity.
+
+\emph{Không dùng recipe GT ở đâu cả.} Biến thể không recipe conditioning ở Bảng~\ref{tab:modal}, khi chọn bước trong cả 4958 bước, không dùng recipe GT ở bất kỳ bước nào; nó đạt mAP 21,49 và Acc 48,02, so với 30,86 và 66,90 của (f) có recipe GT.
+
+Khi recipe GT còn đi vào conditioning, bỏ nó khỏi việc chọn bước gần như không làm giảm mAP (0,64 điểm với (f)); nhưng ở biến thể không conditioning, cũng thay đổi đó làm mAP giảm 5,55 điểm (27,04 xuống 21,49). Như vậy conditioning theo recipe GT đã đưa thông tin recipe vào đặc trưng, nên mAP$^{\mathrm{s}}$ của (f) là cận trên chứ không phải kết quả khi recipe phải đoán. Khi không dùng recipe GT ở đâu cả, mAP giảm khoảng 9--10 điểm (cấu hình nền: 30,31 xuống 20,14; không conditioning: 21,49 so với 30,86 của (f)). Chúng tôi chưa chạy (f) với conditioning theo recipe dự đoán, và mô hình chưa được huấn luyện với recipe dự đoán.
+
+\begin{table}[t]
+\caption{Mô hình đầy đủ (f) theo nhóm video đoán đúng / sai recipe (bản dữ liệu mở rộng, recipe conditioning dùng recipe GT)}
+\label{tab:predsplit}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+Nhóm video & Số video & mAP & mAP$^{\mathrm{s}}$ & Acc & Acc$^{\mathrm{s}}$ \\
+\hline
+Tất cả & 512 & 30,86 & 30,22 & 66,90 & 65,29 \\
+Recipe head đoán đúng & 319 & 34,73 & 34,73 & 65,18 & 65,18 \\
+Recipe head đoán sai & 193 & 32,84 & 30,56 & 71,69 & 65,61 \\
+\hline
+\end{tabular}
+\end{table}
 
 \subsection{Giới hạn của OmniCosC}
-Để biết OmniCosC còn tăng được bao nhiêu với feature hiện có, chúng tôi giải ridge regression với các đầu vào khác nhau (Bảng~\ref{tab:ceiling}). Một phép chiếu tuyến tính từ input feature đã đạt 69,52, cao hơn hai student head (66,01). Thêm văn bản của bước \emph{đúng} chỉ tăng thêm 1,6 điểm. Như vậy phần riêng của từng đoạn mà OmniCosC chấm chủ yếu không phải ``đây là bước gì'' mà là chi tiết của chính đoạn video: người làm, dụng cụ, lời nói. Teacher nhìn khung hình và nghe âm thanh gốc qua một mô hình lớn, còn student chỉ có action recognition feature mỗi giây một vector và sound event feature; muốn tăng đáng kể cần input feature giàu hơn.
+Để biết OmniCosC còn tăng được bao nhiêu với đặc trưng hiện có, chúng tôi giải ridge regression với các đầu vào khác nhau (Bảng~\ref{tab:ceiling}). Một phép chiếu tuyến tính từ đặc trưng đầu vào đã đạt 69,52, cao hơn hai student head (66,01). Thêm văn bản của bước \emph{đúng} chỉ tăng thêm 1,6 điểm. Như vậy phần riêng của từng đoạn mà OmniCosC chấm chủ yếu không phải ``đây là bước gì'' mà là chi tiết của chính đoạn video: người làm, dụng cụ, lời nói. Teacher nhìn khung hình và nghe âm thanh gốc qua một mô hình lớn, còn student chỉ có mỗi giây một vector đặc trưng hành động và một vector đặc trưng âm thanh; muốn tăng đáng kể cần đặc trưng đầu vào giàu hơn.
 
 \begin{table}[t]
 \caption{OmniCosC của ridge regression với các đầu vào khác nhau}
@@ -307,7 +439,7 @@ Một số thay đổi khác đã thử nhưng không giữ: (i) gộp feature c
 Đầu vào của ridge regression & OmniCosC \\
 \hline
 Chỉ văn bản của bước đúng & 49,28 \\
-Trung bình feature trong đoạn & 67,77 \\
+Trung bình đặc trưng trong đoạn & 67,77 \\
 Trung bình, max trong đoạn + trung bình video & 69,52 \\
 \quad + văn bản của recipe & 70,58 \\
 \quad + văn bản của bước đúng & \textbf{71,12} \\
@@ -319,10 +451,35 @@ Nearest neighbor ($k = 50$) & 52,76 \\
 
 \section{Ứng dụng: truy hồi bước trong kho video}
 \label{sec:retrieval}
-Cho một câu mô tả hoặc một video chứa một bước nấu ăn, hệ thống phải tìm video chứa bước đó trong một kho và chỉ ra đoạn của bước, tức video corpus moment retrieval (VCMR)~\cite{tvr}. Một vector cho cả video làm mờ từng bước. Chúng tôi cắt video theo bước bằng mô hình ở Mục III, giữ nhiều vector cho mỗi video và chấm bằng MaxSim (điểm của video là điểm cao nhất trong các đoạn), tương tự late interaction của ColBERT~\cite{colbert}.
+Cho một câu mô tả một bước nấu ăn, hệ thống phải tìm video chứa bước đó trong một kho và chỉ ra đoạn của bước, tức video corpus moment retrieval (VCMR)~\cite{tvr}. Một vector cho cả video làm mờ từng bước. Chúng tôi cắt video theo bước bằng bộ định vị, giữ nhiều vector cho mỗi video và chấm bằng MaxSim (điểm của video là điểm cao nhất trong các đoạn), tương tự late interaction của ColBERT~\cite{colbert}.
+
+\textbf{Mô hình nào được dùng ở mục này.} Bộ định vị của mục này là cấu hình nền (a), không phải mô hình đầy đủ (f). Cấu hình (a) là phiên bản đã có khi kế hoạch thực nghiệm truy hồi được khoá; đổi sang (f) đòi hỏi chọn lại tham số trên val\_seen và khoá lại giao thức benchmark, nên (f) chưa được kiểm chứng ở truy hồi. Bảng~\ref{tab:models} đặt hai mô hình cạnh nhau. Cả hai dùng cùng teacher OmniRetriever-HT. Khác biệt lớn nhất là embedding: (a) không có InfoNCE, phần lệch quanh $\boldsymbol{\mu}$, phép ghép hai head hay ridge regression, nên OmniR@1 của nó thấp hơn (f) khoảng 18 điểm, dù OmniCosC gần bằng. Vector student của mục này là đầu ra segment-wise head của (a).
+
+\begin{table}[t]
+\caption{Hai mô hình dùng trong bài (val\_seen, 510 video)}
+\label{tab:models}
+\setlength{\tabcolsep}{3pt}
+\centering
+\footnotesize
+\begin{tabular}{|p{98pt}|p{58pt}|p{70pt}|}
+\hline
+ & Mô hình đầy đủ (f) & Bộ định vị truy hồi (a) \\
+\hline
+Dùng ở & Mục III--IV & Mục V \\
+Teacher & OmniRetriever-HT & OmniRetriever-HT \\
+mAP, recipe GT & 30,99 & 30,31 \\
+mAP, recipe dự đoán & chưa đo & 20,14 \\
+ArtAcc & 59,80 & 59,61 \\
+OmniCosC / OmniR@1, recipe GT & 73,86 / 69,90 & 72,20 / 52,04 \\
+OmniCosC / OmniR@1, recipe dự đoán & chưa đo & 71,71 / 50,57 \\
+Vector student cho truy hồi & -- & segment-wise head $\mathbf{h}_i$ \\
+\hline
+\end{tabular}
+\end{table}
 
 \subsection{Mô hình truy hồi OmniRetriever-HT}
-OmniRetriever-HT bắt đầu từ OmniRetriever-7B~\cite{omniretriever}, tức WAVE-7B~\cite{wave} kèm adapter LoRA đã công bố, rồi tinh chỉnh tiếp adapter này trên 43261 đoạn bước của 6993 video HT-Step train: batch 32, learning rate $10^{-4}$, tối đa 2 epoch, checkpoint chọn theo R@1 T$\to$AV trên val\_seen. Chỉ các ma trận LoRA (6.881.280 tham số) được huấn luyện; WAVE-7B, bộ mã hoá âm thanh và các head chiếu của OmniRetriever giữ đóng băng. Bảng~\ref{tab:ret_omni} so hai mô hình trên val\_seen. Trên OmniRetriever-Bench, bản tinh chỉnh thấp hơn bản gốc ở cả 12 hướng truy hồi, tức mô hình đã mất một phần năng lực chung.
+\label{sec:omniht}
+OmniRetriever-HT (Mục~\ref{sec:input}) vừa là teacher của bộ định vị vừa là mô hình mã hoá câu hỏi và đoạn video. Bảng~\ref{tab:ret_omni} so nó với OmniRetriever gốc trên val\_seen, với mỗi câu một clip đúng. Checkpoint được chọn trên chính tập này nên mức tăng lạc quan. Trên OmniRetriever-Bench (12 hướng truy hồi), bản tinh chỉnh thấp hơn bản gốc ở cả 12 hướng, R@1 trung bình giảm từ 42,71 xuống 31,43: mô hình đã mất một phần năng lực truy hồi chung.
 
 \begin{table}[t]
 \caption{OmniRetriever gốc và OmniRetriever-HT trên val\_seen}
@@ -341,145 +498,204 @@ AV$\to$T R@5 & 31,81 & 53,85 & +22,04 [+20,20; +23,95] \\
 \end{tabular}
 \end{table}
 
-\textbf{Bộ định vị.} Teacher của mọi mô hình trong bài là OmniRetriever-HT, cũng là mô hình mã hoá câu hỏi, nên vector của segment-wise head nằm cùng không gian với câu hỏi. Bộ định vị ở mục này là một lượt huấn luyện riêng của cấu hình (a) trong Bảng~\ref{tab:ablation}, đạt mAP 30,29 và ArtAcc 59,61 trên val\_seen. Chúng tôi dùng (a) vì đó là phiên bản đã có khi kế hoạch thực nghiệm được khoá; các thành phần (b)--(f) được thêm sau, và đổi sang mô hình đầy đủ (f) sẽ đòi hỏi chọn lại tham số trên val và khoá lại giao thức benchmark.
+\textbf{Không rò rỉ recipe.} Recipe conditioning~\eqref{eq:artc} cần văn bản các bước của recipe, vốn lấy từ nhãn, tức đọc trước đáp án. Ở mục này, chúng tôi thay chúng bằng các bước của recipe mà recipe head xếp hạng nhất, qua một adapter, không sửa mã nguồn mô hình. Phép kiểm: đổi recipe GT đưa vào sang một recipe khác thì đoạn, điểm, nhãn và vector segment-wise head không đổi trên 20/20 video.
 
-\textbf{Không rò rỉ recipe.} Recipe conditioning~\eqref{eq:artc} cần văn bản các bước của recipe, vốn lấy từ nhãn, tức đọc trước đáp án. Chúng tôi thay chúng bằng các bước của recipe mà recipe head xếp hạng nhất (top-1), qua một adapter, không sửa mã nguồn mô hình.
-
-\subsection{Cách cắt và chấm điểm}
-\textbf{Cách cắt.} Đoạn \emph{sự kiện} là các đoạn dự đoán có điểm không nhỏ hơn ngưỡng $\theta$ (không đoạn nào đạt thì giữ đoạn điểm cao nhất; đoạn trùng nhiều được gộp, đoạn quá ngắn được nới ra). Đoạn \emph{lấp}: mỗi khoảng chưa được phủ dài ít nhất $L_{\min}$ được chia đều thành các cửa sổ dài xấp xỉ $L_{\mathrm{fill}}$. Hai cách cắt đều, theo độ dài $L$ và theo số đoạn, tách tác dụng của ranh giới khỏi tác dụng của số đoạn. Bảng~\ref{tab:ret_cuts} liệt kê mọi cách cắt; đoạn ground truth (GT) là đoạn có nhãn, chỉ dùng làm cận trên.
+\subsection{Cách cắt và cách chấm}
+\textbf{Cách cắt.} Đoạn \emph{sự kiện} là các đoạn dự đoán có điểm không nhỏ hơn ngưỡng $\theta$ (không đoạn nào đạt thì giữ đoạn điểm cao nhất; đoạn trùng nhiều được gộp, đoạn quá ngắn được nới ra). Đoạn \emph{lấp}: mỗi khoảng chưa được phủ dài ít nhất $L_{\min}$ được chia đều thành các cửa sổ dài xấp xỉ $L_{\mathrm{fill}}$. Hai cách cắt đều, theo độ dài $L$ và theo số đoạn, là đối chứng có cùng số vector với Sự kiện + lấp và với Sự kiện, để tách tác dụng của ranh giới khỏi tác dụng của số vector. Bảng~\ref{tab:ret_cuts} liệt kê mọi cách cắt; đoạn GT là đoạn có nhãn, chỉ dùng làm cận trên.
 
 \begin{table}[t]
-\caption{Các cách cắt video (số vector mỗi video đo trên val)}
+\caption{Các cách cắt video và số vector mỗi video}
 \label{tab:ret_cuts}
 \setlength{\tabcolsep}{3pt}
 \centering
-\begin{tabular}{|l|p{120pt}|c|}
+\begin{tabular}{|l|p{100pt}|c|c|}
 \hline
-Cách cắt & Cách tạo & Vec./video \\
+Cách cắt & Cách tạo & Val & YC2 \\
 \hline
-Cả video & một vector cho cả video & 1,0 \\
-Trung bình đoạn & trung bình các vector của đoạn sự kiện & 1,0 \\
-Sự kiện & đoạn dự đoán có điểm $\geq \theta$ & 5,9 \\
-Sự kiện + lấp & đoạn sự kiện cộng đoạn lấp & 33,2 \\
-Đều theo số đoạn & chia đều, mỗi video cùng số đoạn với Sự kiện & 5,9 \\
-Đều theo độ dài & cửa sổ dài $L$, cùng tổng số đoạn với Sự kiện + lấp & 33,2 \\
-Đoạn GT & đoạn có nhãn (cận trên) & 5,9 \\
+Cả video & một vector cho cả video & 1,0 & 1,00 \\
+Trung bình đoạn & trung bình các vector của đoạn sự kiện & 1,0 & 1,00 \\
+Sự kiện & đoạn dự đoán có điểm $\geq \theta$ & 5,9 & 5,39 \\
+Sự kiện + lấp & đoạn sự kiện cộng đoạn lấp & 33,2 & 28,15 \\
+Đều theo số đoạn & chia đều, cùng số đoạn với Sự kiện & 5,9 & 5,39 \\
+Đều theo độ dài & cửa sổ dài $L$, cùng tổng số đoạn với Sự kiện + lấp & 33,2 & 28,15 \\
+Đoạn GT & đoạn có nhãn (cận trên) & 5,9 & 7,73 \\
 \hline
 \end{tabular}
 \end{table}
 
-\textbf{Vector và điểm.} Mỗi đoạn $S_i$ có hai vector: \emph{vector Omni} $\mathbf{e}_i$ do OmniRetriever-HT tính từ 8 khung hình và 8 giây âm thanh của đoạn, và \emph{vector student} $\mathbf{h}_i$ do segment-wise head tính trên cùng đoạn, kể cả đoạn lấp. Câu hỏi $q$ được OmniRetriever-HT mã hoá thành $\mathbf{t}$. Mọi vector được chuẩn hoá L2. Ba cách chấm một đoạn là \emph{Omni}: $s_i = \cos(\mathbf{t}, \mathbf{e}_i)$; \emph{Student}: $s_i = \cos(\mathbf{t}, \mathbf{h}_i)$, không cần chạy mô hình 7 tỉ tham số phía video; và \emph{Omni + student}:
+\textbf{Vector và điểm.} Mỗi đoạn $i$ của video $V$ có hai vector: \emph{vector Omni} $\mathbf{e}_i$ do OmniRetriever-HT tính từ 8 khung hình và 8 giây âm thanh của đoạn, và \emph{vector student} $\mathbf{h}_i$ do segment-wise head của bộ định vị tính trên cùng đoạn, kể cả đoạn lấp. Câu hỏi $q$ được OmniRetriever-HT mã hoá thành $\mathbf{q}$. Mọi vector được chuẩn hoá L2. Ba cách chấm một đoạn là \emph{Omni}: $s_i = \cos(\mathbf{q}, \mathbf{e}_i)$; \emph{Student}: $s_i = \cos(\mathbf{q}, \mathbf{h}_i)$, không cần chạy mô hình 7 tỉ tham số phía video; và \emph{Omni + student}:
 \begin{equation}
 \label{eq:ret_score}
-s_i = \cos(\mathbf{t}, \mathbf{e}_i) + \beta \cos(\mathbf{t}, \mathbf{h}_i), \qquad S(q, V) = \max_{i \in V} s_i ,
+s_i = \cos(\mathbf{q}, \mathbf{e}_i) + \beta \cos(\mathbf{q}, \mathbf{h}_i), \qquad S(q, V) = \max_{i \in V} s_i ,
 \end{equation}
 trong đó $S(q, V)$ là điểm của video $V$ và khoảnh khắc trả về là đoạn đạt cực đại. \emph{Phương pháp đề xuất} là Omni + student trên cách cắt Sự kiện + lấp.
 
 \subsection{Giao thức đánh giá}
-\textbf{Val và benchmark.} Tập val\_seen (510 video, 2990 câu hỏi), gọi tắt là val, là nơi chọn tham số và cách chấm chính. YouCook2~\cite{youcook2} là benchmark zero-shot: không mô hình nào được huấn luyện hay chọn trên đó, và không video nào trùng ID YouTube với tập train hay tập val.
+\textbf{Val và benchmark.} Tập val\_seen (510 video, 2990 câu hỏi), gọi tắt là val, là nơi chọn tham số và cách chấm chính. YouCook2~\cite{youcook2} là benchmark zero-shot: không mô hình nào được huấn luyện hay chọn tham số trên đó, và không video nào trùng ID YouTube với tập train hay tập val (Bảng~\ref{tab:data}).
 
-\textbf{Câu hỏi và đáp án.} Mỗi câu hỏi là câu mô tả nguyên văn của một bước có nhãn. Nhiều video có bước cùng câu chữ, nên chế độ chính là \emph{multi-positive}: một video là đáp án đúng nếu có bước cùng câu chữ với câu hỏi (sau khi viết thường, bỏ dấu câu, gộp khoảng trắng).
+\textbf{Câu hỏi và đáp án.} Trên val, câu hỏi có dạng ``$\langle$activity$\rangle$: $\langle$headline$\rangle$'' như lúc tinh chỉnh OmniRetriever-HT; trên YouCook2, câu hỏi là câu mô tả nguyên văn của một bước có nhãn. Nhiều video có bước cùng câu chữ (83,21\% câu trên val, 7,7\% trên YouCook2), nên chế độ chính là \emph{multi-positive}: một video là đáp án đúng nếu có bước cùng câu chữ với câu hỏi (sau khi viết thường, bỏ dấu câu, gộp khoảng trắng).
 
-\textbf{Thang đo.} R@1 của truy hồi video. VCMR R@1: video đứng đầu đúng và đoạn trả về có tIoU từ 0,5 với một bước cùng câu chữ trong video đó. Hiệu giữa hai cấu hình đi kèm khoảng tin cậy 95\% bằng paired bootstrap theo video (1000 lần, seed 0)~\cite{bootstrap}. Tham số và giao thức benchmark được khoá trước khi chấm benchmark; một so sánh đạt khi cận dưới của khoảng tin cậy lớn hơn 0.
+\textbf{Thang đo.} R@1 của truy hồi video. VCMR R@1: video đứng đầu đúng và đoạn trả về có tIoU từ 0,5 với một bước cùng câu chữ trong video đó. Hiệu giữa hai cấu hình đi kèm khoảng tin cậy (CI) 95\% bằng paired bootstrap theo video (1000 lần, seed 0)~\cite{bootstrap}. Tham số, giao thức và năm so sánh chính (K1--K5, Bảng~\ref{tab:ret_pairs}) được khoá trước khi chấm benchmark; một so sánh đạt khi cận dưới của CI lớn hơn 0.
 
 \subsection{Kết quả trên tập val}
-Theo luật viết trước: $\theta = 0{,}402$ cho số đoạn sự kiện trung bình mỗi video (5,888) gần nhất với số bước trung bình của HT-Step train (5,910); $(L_{\min}, L_{\mathrm{fill}}) = (5, 10)$ giây cho R@1 của Student trên Sự kiện + lấp cao nhất trong lưới $\{3, 5\} \times \{8, 10, 15\}$, từ đó $L = 11{,}89$ giây; $\beta = 1{,}0$ cho R@1 của Omni + student cao nhất trong lưới $\{0;\,0{,}1;\,0{,}2;\,0{,}3;\,0{,}5;\,1{,}0\}$, ở biên trên của lưới. Cách chấm chính là Omni + student, vì cận dưới khoảng tin cậy của hiệu so với Omni trên Sự kiện + lấp lớn hơn 0 (Bảng~\ref{tab:ret_pairs}, dòng 8).
+Theo luật viết trước: $\theta = 0{,}402$ cho số đoạn sự kiện trung bình mỗi video (5,888) gần nhất với số đoạn GT trung bình mỗi video của HT-Step train (5,910); $(L_{\min}, L_{\mathrm{fill}}) = (5, 10)$ giây cho R@1 của Student trên Sự kiện + lấp cao nhất trong lưới $\{3, 5\} \times \{8, 10, 15\}$, từ đó $L = 11{,}89$ giây; $\beta = 1{,}0$ cho R@1 của Omni + student cao nhất trong lưới $\{0;\,0{,}1;\,0{,}2;\,0{,}3;\,0{,}5;\,1{,}0\}$, ở biên trên của lưới. Cách chấm chính là Omni + student, vì cận dưới CI của hiệu so với Omni trên Sự kiện + lấp lớn hơn 0 (Bảng~\ref{tab:ret_pairs}, dòng K5, cột Val).
 
 \begin{table*}[t]
-\caption{R@1 multi-positive của ba cách chấm và VCMR R@1 của cách chấm Omni, trên val và YouCook2 (zero-shot)}
+\caption{R@1 multi-positive và VCMR R@1 của các cách cắt và cách chấm, trên val và YouCook2 (zero-shot)}
 \label{tab:ret_dev}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \centering
-\begin{tabular}{|l|c|c|c|c|c|c|c|c|}
+\footnotesize
+\begin{tabular}{|l|c|c|c|c|c||c|c|c|c|c|}
 \hline
- & \multicolumn{4}{c|}{Val (val\_seen)} & \multicolumn{4}{c|}{YouCook2} \\
+ & \multicolumn{5}{c||}{Val (val\_seen, 510 video, 2990 câu)} & \multicolumn{5}{c|}{YouCook2 (1500 video, 11.590 câu)} \\
 \hline
-Cách cắt & Omni & Student & Omni + student & VCMR & Omni & Student & Omni + student & VCMR \\
+ & \multicolumn{3}{c|}{R@1} & \multicolumn{2}{c||}{VCMR R@1} & \multicolumn{3}{c|}{R@1} & \multicolumn{2}{c|}{VCMR R@1} \\
 \hline
-Cả video & 49,00 & 50,87 & 55,08 & -- & 6,56 & 5,05 & 6,28 & -- \\
-Trung bình đoạn & 58,13 & 55,05 & 58,86 & -- & 6,87 & 5,27 & 6,60 & -- \\
-Đều theo độ dài & 57,83 & 56,52 & 62,04 & 10,60 & 17,11 & 7,67 & 13,83 & 5,44 \\
-Đều theo số đoạn & 53,38 & 55,89 & 57,99 & 4,41 & 9,46 & 5,62 & 9,24 & 2,30 \\
-Sự kiện & 57,49 & 58,39 & 61,57 & 24,48 & 10,99 & 6,80 & 9,60 & 4,89 \\
-Sự kiện + lấp & 59,60 & 58,56 & \textbf{63,34} & 15,92 & \textbf{17,15} & 7,77 & 14,01 & 5,38 \\
+Cách cắt & Omni & Student & Omni + st. & Omni & Omni + st. & Omni & Student & Omni + st. & Omni & Omni + st. \\
 \hline
-Đoạn GT & 65,05 & 66,62 & 70,54 & 56,05 & 20,98 & 9,62 & 17,68 & 18,74 \\
+Cả video & 49,00 & 50,87 & 55,08 & -- & -- & 3,76 & 2,24 & 3,45 & 0,02 & 0,02 \\
+Trung bình đoạn & 58,13 & 55,05 & 58,86 & -- & -- & 3,93 & 2,43 & 3,44 & -- & -- \\
+Đều theo độ dài & 57,83 & 56,52 & 62,04 & 10,60 & 11,77 & 10,67 & 3,96 & 8,16 & 3,28 & 2,41 \\
+Đều theo số đoạn & 53,38 & 55,89 & 57,99 & 4,41 & 6,42 & 5,84 & 3,09 & 4,94 & 1,51 & 1,40 \\
+Sự kiện & 57,49 & 58,39 & 61,57 & 24,48 & \textbf{26,45} & 7,03 & 3,64 & 6,17 & 3,30 & 2,97 \\
+Sự kiện + lấp & 59,60 & 58,56 & \textbf{63,34} & 15,92 & 21,34 & \textbf{10,82} & 4,07 & 8,65 & \textbf{3,56} & 2,99 \\
+\hline
+Đoạn GT (cận trên) & 65,05 & 66,62 & 70,54 & 56,05 & 59,63 & 14,46 & 5,19 & 11,22 & 13,30 & 10,28 \\
 \hline
 \end{tabular}
 \end{table*}
 
-Trên val, với cách chấm Omni, Sự kiện + lấp hơn Cả video và hơn Đều theo số đoạn, nhưng chưa hơn Đều theo độ dài có ý nghĩa thống kê (Bảng~\ref{tab:ret_pairs}, dòng 1--3). Ranh giới giúp rõ ở định vị khoảnh khắc (dòng 9). Cộng vector student vào vector Omni tăng R@1 ở mọi cách cắt trên val (Bảng~\ref{tab:ret_dev}).
+Trên val, với cách chấm Omni, Sự kiện + lấp hơn Cả video và hơn Đều theo số đoạn, nhưng chưa hơn Đều theo độ dài cùng số vector có ý nghĩa thống kê (Bảng~\ref{tab:ret_pairs}, dòng 1--3). Ranh giới giúp rõ ở định vị khoảnh khắc (dòng K3). Cộng vector student vào vector Omni tăng R@1 ở mọi cách cắt trên val (Bảng~\ref{tab:ret_dev}).
 
 \subsection{Benchmark YouCook2 (zero-shot)}
-Chúng tôi đánh giá zero-shot trên YouCook2~\cite{youcook2} với 4967 câu hỏi; mọi tham số giữ nguyên như đã khoá trên val. Recall của bước GT ở tIoU 0,3 / 0,5 / 0,7 là 37,99 / 24,86 / 13,67, với trung bình 5,55 đoạn sự kiện mỗi video so với 7,82 bước GT.
+Kho benchmark gồm 1.500 video YouCook2 có mp4 đọc được, với 11.590 câu hỏi (Bảng~\ref{tab:data}); mọi tham số giữ nguyên như đã khoá trên val, riêng $L$ của Đều theo độ dài được tính lại theo cùng luật trên kho ($L = 11{,}34$ giây). Recall của bước GT ở tIoU 0,3 / 0,5 / 0,7 là 38,46 / 25,80 / 14,37 (val: 43,58 / 33,04 / 21,57), với trung bình 5,39 đoạn sự kiện mỗi video so với 7,73 bước GT.
+
+\begin{table*}[t]
+\caption{Hiệu R@1 multi-positive và CI 95\% trên val và YouCook2. Cột ``Số vector'': số vector mỗi video của hai vế trên YouCook2; ``='' là cặp cùng số vector}
+\label{tab:ret_pairs}
+\setlength{\tabcolsep}{4pt}
+\centering
+\footnotesize
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+ & Cặp so sánh (vế trái $-$ vế phải) & Số vector & Val & YouCook2 \\
+\hline
+\multicolumn{5}{|l|}{\emph{Tác dụng của cách cắt, giữ cách chấm Omni}} \\
+1 & Sự kiện + lấp $-$ Cả video & 28,15 / 1 & +10,60 [+7,24; +14,08] & +7,06 [+6,35; +7,75] \\
+2 & Sự kiện + lấp $-$ Đều theo số đoạn & 28,15 / 5,39 & +6,22 [+3,74; +8,73] & +4,98 [+4,28; +5,71] \\
+3 & Sự kiện + lấp $-$ Đều theo độ dài & = 28,15 & +1,77 [$-$0,53; +4,02] & +0,15 [$-$0,45; +0,73] \\
+4 & Sự kiện $-$ Đều theo số đoạn & = 5,39 & +4,11 [+1,19; +6,91] & +1,19 [+0,59; +1,74] \\
+5 & Sự kiện $-$ Trung bình đoạn & 5,39 / 1 & $-$0,64 [$-$3,40; +2,24] & +3,10 [+2,58; +3,69] \\
+\hline
+\multicolumn{5}{|l|}{\emph{Năm so sánh khoá trước benchmark}} \\
+K1 & Đề xuất $-$ Omni trên Cả video & 28,15 / 1 & -- & +4,88 [+4,21; +5,53] \\
+K2 & Đề xuất $-$ Omni + student trên Đều theo số đoạn & 28,15 / 5,39 & -- & +3,71 [+3,04; +4,33] \\
+K3 & VCMR R@1, Omni: Sự kiện $-$ Đều theo số đoạn & = 5,39 & +20,07 [+17,55; +22,59] & +1,79 [+1,40; +2,19] \\
+K4 & Student trên Sự kiện + lấp $-$ Omni trên Cả video & 28,15 / 1 & +9,57 [+6,13; +13,08] & +0,31 [$-$0,21; +0,81] \\
+K5 & Đề xuất $-$ Omni trên Sự kiện + lấp & = 28,15 & +3,75 [+1,53; +5,98] & $-$2,17 [$-$2,74; $-$1,59] \\
+\hline
+\multicolumn{5}{|l|}{\emph{Chỉ báo}} \\
+6 & Đề xuất $-$ Omni + student trên Đều theo độ dài & = 28,15 & -- & +0,48 [$-$0,01; +1,00] \\
+7 & Omni + student: Sự kiện $-$ Đều theo số đoạn & = 5,39 & +3,58 (không có CI) & +1,23 [+0,66; +1,76] \\
+8 & VCMR R@1, Omni + student: Sự kiện $-$ Đều theo số đoạn & = 5,39 & +20,03 (không có CI) & +1,57 [+1,16; +1,94] \\
+9 & Đoạn GT $-$ Sự kiện + lấp, Omni + student & 7,73 / 28,15 & -- & +2,57 [+2,01; +3,17] \\
+\hline
+\multicolumn{5}{|p{0.93\textwidth}|}{Đề xuất: Omni + student, $\beta = 1{,}0$, trên Sự kiện + lấp. K1--K5 được khoá trước khi chấm YouCook2; dòng 7--8 tính sau khi khoá. Cột Val của dòng 7--8 lấy hiệu từ Bảng~\ref{tab:ret_dev}. --: cặp không được chấm trên val.} \\
+\hline
+\end{tabular}
+\end{table*}
+
+Với vector Omni, cách cắt Sự kiện + lấp nâng R@1 từ 3,76 (Cả video) lên 10,82 (Bảng~\ref{tab:ret_dev}). Ba so sánh khoá trước đạt: phương pháp đề xuất hơn một vector Omni cho mỗi video (K1) và hơn cắt đều theo số đoạn (K2), và đoạn sự kiện trả đúng khoảnh khắc nhiều hơn đoạn cắt đều cùng số đoạn (K3). Hai so sánh không đạt: vector student dùng một mình không hơn một vector Omni cho mỗi video (K4), và cộng vector student làm R@1 giảm 2,17 điểm so với chỉ dùng vector Omni trên cùng đoạn (K5), ngược với val; cách chấm chính vẫn giữ như đã khoá. OmniRetriever gốc trừ OmniRetriever-HT, cùng cách chấm Omni, là 0,00 [$-$0,47; +0,47] trên Cả video và +0,03 [$-$0,75; +0,79] trên Sự kiện + lấp: hai mô hình không khác nhau có ý nghĩa thống kê trên YouCook2.
+
+\subsection{Phần lợi từ cách cắt và phần từ cách chấm}
+MaxSim thiên lệch theo số vector: video càng nhiều vector càng dễ có một vector khớp cao do tình cờ. Phép so K2 vì vậy không công bằng về số vector: phương pháp đề xuất có 28,15 vector mỗi video, còn Đều theo số đoạn chỉ có 5,39. Để tách hai tác dụng, chúng tôi đọc Bảng~\ref{tab:ret_pairs} theo hai trục.
+
+\emph{Cách cắt, giữ cách chấm Omni.} Khi cùng nhiều vector (28,15), Sự kiện + lấp chỉ ngang Đều theo độ dài: +0,15 [$-$0,45; +0,73] (dòng 3), và với cách chấm đề xuất cũng chỉ +0,48 [$-$0,01; +1,00] (dòng 6). Phần lớn mức tăng +7,06 của Sự kiện + lấp so với Cả video vì vậy đến từ việc có nhiều vector, không phải từ ranh giới. Khi cùng ít vector (5,39), ranh giới sự kiện hơn cắt đều cả ở R@1 (dòng 4, +1,19; dòng 7, +1,23) lẫn ở VCMR (K3, +1,79; dòng 8, +1,57), trên cả val lẫn YouCook2. Ở định vị khoảnh khắc, đoạn lấp không giúp: VCMR của phương pháp đề xuất trên YouCook2 là 2,99, thấp hơn Omni trên Đều theo độ dài (3,28); trên val, VCMR của Omni giảm từ 24,48 (Sự kiện) xuống 15,92 (Sự kiện + lấp).
+
+\emph{Cách chấm, giữ cách cắt Sự kiện + lấp.} Cộng vector student đổi chiều giữa hai tập: +3,75 trên val, $-$2,17 trên YouCook2 (K5). Trên YouCook2, cộng vector student làm R@1 giảm ở mọi cách cắt (Bảng~\ref{tab:ret_dev}). Như vậy trên YouCook2, phần lợi của phương pháp đề xuất so với một vector cho mỗi video đến từ chỉ mục đa vector, còn cách chấm Omni + student làm giảm phần lợi đó.
+
+\subsection{Vì sao vector student không chuyển sang YouCook2}
+Kết quả K4, K5 là của vector segment-wise head của cấu hình nền (a), không phải của mô hình đầy đủ (f), nên không suy rộng được thành thất bại của toàn bộ cách chưng cất. Bốn yếu tố có thể góp phần; chúng tôi kiểm được ba trong số đó.
+
+\emph{Thang điểm không phải nguyên nhân.} Trung bình cosine trên mọi cặp câu--đoạn Sự kiện + lấp của Omni và Student là 0,0600 và 0,0646 trên YouCook2, như trên val (0,0530 và 0,0565), nên cộng với $\beta = 1$ không để cách chấm nào lấn át chỉ vì thang điểm.
+
+\emph{Vector student của (a) phân biệt các đoạn kém.} Ngay trên val, OmniR@1 của (a) với recipe dự đoán chỉ 50,57, so với 69,90 của (f) (Bảng~\ref{tab:models}). InfoNCE và phép ghép với ridge regression, vốn tạo ra khoảng cách này, chưa có trong vector dùng để truy hồi.
+
+\emph{Phụ thuộc vào recipe.} Trên val, thay recipe dự đoán bằng một recipe ngẫu nhiên khi tính $\mathbf{h}_i$ làm R@1 của Student trên Sự kiện + lấp giảm từ 58,56 xuống 35,99: vector student mang thông tin recipe rất mạnh. Trên YouCook2, bộ định vị phải gán cho mỗi video một trong các recipe HT-Step (1.500 video được gán 266 recipe khác nhau). Chia 1.500 video thành ba nhóm bằng nhau theo xác suất top-1 của recipe head, hiệu (Omni + student) $-$ Omni trên Sự kiện + lấp là $-$2,94 [$-$4,01; $-$1,84], $-$1,98 [$-$3,03; $-$1,04] và $-$1,61 [$-$2,69; $-$0,48] từ nhóm kém tự tin đến nhóm tự tin nhất. Tác hại giảm khi recipe head tự tin hơn nhưng không mất hẳn; CI của ba nhóm chồng nhau và phân tích này được thực hiện sau khi khoá. Recipe đoán sai vì vậy chỉ giải thích một phần.
+
+\emph{Dạng câu hỏi khác nhau.} Câu hỏi trên val có dạng ``$\langle$activity$\rangle$: $\langle$headline$\rangle$'' như lúc tinh chỉnh teacher, còn câu YouCook2 là câu mô tả tự do. Yếu tố này chưa được tách riêng.
+
+\subsection{Chi phí suy luận}
+Tỉ lệ tham số khoảng 51 lần (7 tỉ so với 137 triệu) không phải tỉ lệ tăng tốc của cả hệ thống, vì student vẫn cần đặc trưng InternVideo2 và BEATs trích sẵn. Bảng~\ref{tab:cost} ghi các chi phí đã đo. Bộ định vị chạy một lượt cho mỗi video và cho cùng lúc các đoạn, nhãn bước, recipe và vector $\mathbf{h}_i$ của mọi đoạn; OmniRetriever-HT phải chạy một lần cho mỗi đoạn. Với đặc trưng đã trích sẵn, một lượt của mô hình đầy đủ (136,52 triệu tham số) tốn 41,55 GFLOPs, 0,091 giây trên A100 với batch 1 (trung vị trên 100 video) và 0,23 giây trên CPU 6 luồng; với batch 32, cả 512 video val\_seen chạy trong 14,29 giây, tức khoảng 0,028 giây mỗi video. Trọng số chiếm 544 MB VRAM, đỉnh 584 MB với batch 1 và 1.208 MB với batch 32. Trên val, chạy OmniRetriever-HT trên mọi đoạn Sự kiện + lấp tốn khoảng 8,0 giây mỗi video, gấp khoảng 88 lần một lượt của bộ định vị trên GPU và 35 lần trên CPU. Tỉ lệ này chưa tính thời gian trích đặc trưng InternVideo2 và BEATs, mà chúng tôi chưa đo đủ tin cậy. Phía truy vấn, MaxSim trên chỉ mục YouCook2 (42.225 vector 3584 chiều, cùng kích thước với 1.500 video $\times$ 28,15 đoạn) tốn 0,48 ms mỗi câu trên GPU (fp16, 289 MB) và 9,58 ms trên CPU (fp32, 577 MB), đo trên vector ngẫu nhiên cùng kích thước; mọi cách chấm còn cần chạy bộ mã hoá văn bản của OmniRetriever-HT một lần cho mỗi câu, phần này chưa đo.
 
 \begin{table}[t]
-\caption{Hiệu R@1 multi-positive và CI 95\% trên val và YouCook2}
-\label{tab:ret_pairs}
-\setlength{\tabcolsep}{2pt}
+\caption{Chi phí suy luận đã đo (GPU A100-SXM4-40GB; CPU 6 luồng; val: 510 video; YC2: 1500 video)}
+\label{tab:cost}
+\setlength{\tabcolsep}{3pt}
 \centering
-\begin{tabular}{|p{82pt}|c|c|}
+\footnotesize
+\begin{tabular}{|p{110pt}|p{116pt}|}
 \hline
-Cặp so sánh & Val & YouCook2 \\
+Bước & Chi phí \\
 \hline
-1. Omni: Sự kiện + lấp $-$ Cả video & +10,60 [+7,24; +14,08] & +10,59 [+9,22; +11,94] \\
-2. Omni: Sự kiện + lấp $-$ Đều theo số đoạn & +6,22 [+3,74; +8,73] & +7,69 [+6,40; +8,87] \\
-3. Omni: Sự kiện + lấp $-$ Đều theo độ dài & +1,77 [$-$0,53; +4,02] & +0,04 [$-$1,03; +1,12] \\
+Trích đặc trưng InternVideo2 + BEATs & chưa đo đủ tin cậy \\
+Bộ định vị (f), 136,52M tham số, mỗi video, đặc trưng có sẵn & 41,55 GFLOPs; 0,091 s (GPU, batch 1); $\approx$ 0,028 s (GPU, batch 32); 0,23 s (CPU) \\
+VRAM của bộ định vị & trọng số 544 MB; đỉnh 584 MB (batch 1), 1.208 MB (batch 32) \\
+OmniRetriever-HT 7B, mỗi đoạn & 0,24 s trên A100 (val 0,231--0,246; YC2 0,245) \\
+OmniRetriever-HT trên mọi đoạn Sự kiện + lấp & $\approx$ 8,0 s / video (val, 33,2 đoạn); $\approx$ 6,9 s / video (YC2, 28,15 đoạn) \\
+Cách chấm Student & 0 lần chạy 7B phía video \\
 \hline
-4. Đề xuất $-$ Omni, Cả video & -- & +7,45 [+6,12; +8,79] \\
-5. Đề xuất $-$ Omni + student, Đều theo số đoạn & -- & +4,77 [+3,55; +6,02] \\
-6. Đề xuất $-$ Omni + student, Đều theo độ dài & -- & +0,18 [$-$0,69; +1,04] \\
-7. Student, Sự kiện + lấp $-$ Omni, Cả video & +9,57 [+6,13; +13,08] & +1,21 [+0,08; +2,37] \\
-8. Đề xuất $-$ Omni, Sự kiện + lấp & +3,75 [+1,53; +5,98] & $-$3,14 [$-$4,14; $-$2,13] \\
-9. VCMR R@1, Omni: Sự kiện $-$ Đều theo số đoạn & +20,07 [+17,55; +22,59] & +2,60 [+1,85; +3,31] \\
-10. Đoạn GT $-$ Sự kiện + lấp, Omni + student & -- & +3,66 [+2,60; +4,79] \\
+Chỉ mục val, fp16, 3584 chiều & Omni hoặc Student: 16.939 vector, 121,4 MB; Omni + student: 242,8 MB \\
+MaxSim, chỉ mục cỡ YC2 (42.225 vector) & 0,48 ms / câu (GPU, fp16, 289 MB); 9,58 ms / câu (CPU, fp32, 577 MB) \\
 \hline
-\multicolumn{3}{p{236pt}}{Đề xuất: Omni + student, $\beta = 1{,}0$, trên Sự kiện + lấp. Dòng 4, 5, 7, 8, 9 là các so sánh khoá trước trên YouCook2; các dòng còn lại là chỉ báo. --: cặp không được chấm trên val.}
+Huấn luyện bộ định vị & $\approx$ 26 phút, một A100 \\
+\hline
 \end{tabular}
 \end{table}
 
-Với vector Omni, cách cắt Sự kiện + lấp nâng R@1 từ 6,56 (Cả video) lên 17,15 (Bảng~\ref{tab:ret_dev}): mức tăng +10,59 gần bằng trên val (+10,60), và hơn cắt đều theo số đoạn +7,69 (Bảng~\ref{tab:ret_pairs}, dòng 1--2). Hai so sánh chính khoá trước đều đạt (dòng 4 và 5): phương pháp đề xuất có tác dụng zero-shot trên YouCook2, cả so với một vector lẫn so với cắt đều cùng số đoạn. Ranh giới sự kiện giúp định vị đúng khoảnh khắc (dòng 9). Cách chấm Student, không chạy mô hình 7 tỉ tham số phía video, vẫn hơn một vector Omni cho mỗi video (dòng 7). So sánh ở dòng 8 không đạt: trên YouCook2, cộng vector student làm R@1 giảm 3,14 điểm so với chỉ dùng vector Omni trên cùng đoạn, ngược với val; cách chấm chính vẫn giữ như đã khoá. Như trên val, cắt theo sự kiện chưa hơn cắt đều theo độ dài (dòng 3, 6). OmniRetriever gốc trừ OmniRetriever-HT, cùng cách chấm Omni, là +0,60 [$-$0,35; +1,48] trên Cả video và +0,08 [$-$1,33; +1,60] trên Sự kiện + lấp: hai mô hình không khác nhau có ý nghĩa thống kê trên YouCook2.
-
 \section{Hạn chế}
 \label{sec:limits}
-\textbf{Đánh giá.} Vì máy chủ chấm test split của HT-Step đã đóng, mọi kết quả đều được chấm trên val\_seen. Checkpoint, hệ số $\lambda$ của ridge regression và các lựa chọn thiết kế cũng được chọn trên tập này, nên các số có thể lạc quan hơn so với trên dữ liệu chưa thấy. Mỗi cấu hình chỉ chạy một seed; theo các lượt có cùng recipe head, ArtAcc dao động khoảng $\pm 1{,}5$ điểm, nên các chênh lệch mAP dưới khoảng 0,5 điểm chưa đủ để kết luận. Ngoài ra, 90 trong 600 video của val\_seen không còn tải được từ YouTube, và mô hình mới chỉ được đánh giá trên các seen activity; khả năng tổng quát sang activity chưa thấy hay bộ dữ liệu khác chưa được kiểm chứng.
+\textbf{Đánh giá trên HT-Step.} Vì máy chủ chấm test split của HT-Step đã đóng, mọi kết quả đều được chấm trên val\_seen. Checkpoint, hệ số $\lambda$ của ridge regression và các lựa chọn thiết kế cũng được chọn trên tập này, nên các số có thể lạc quan hơn so với trên dữ liệu chưa thấy. Mỗi dòng ablation chỉ chạy một seed; ba seed của cấu hình (f) chỉ có trên bản dữ liệu train mở rộng (Mục~\ref{sec:seed}). Phép so cùng giao thức với ActionFormer-T dùng một cấu hình kiểu ActionFormer-T trong mã của chúng tôi, không phải mã gốc, nên phép so với các số của bài HT-Step vẫn chỉ mang tính tham khảo. Ngoài ra, 90 trong 600 video của val\_seen không còn tải được từ YouTube, và mô hình mới chỉ được đánh giá trên các activity đã thấy.
 
-\textbf{Phụ thuộc vào recipe đúng.} Recipe conditioning dùng văn bản các bước của recipe đúng, đúng như thiết lập article grounding của HT-Step. Trong thực tế, recipe thường phải được đoán, mà recipe head chỉ đúng cho khoảng 60\% số video; khi recipe bị đoán sai, các bước được dùng làm điều kiện cũng sai và chất lượng định vị giảm rõ rệt.
+\textbf{Âm thanh và đa nhiệm không giúp định vị.} Trên bản dữ liệu mở rộng, bỏ âm thanh hay cross-attention không làm mAP thay đổi quá dao động theo seed, và mô hình đơn nhiệm định vị tốt hơn mô hình đầy đủ 1,56 mAP (Mục~\ref{sec:modal}). Âm thanh chỉ giúp embedding (OmniR@1), còn lợi ích của đa nhiệm là một mô hình cho cả recipe và embedding trong một lượt chạy, không phải định vị tốt hơn. Các dòng ablation này chạy trên bản dữ liệu mở rộng, một seed mỗi dòng.
 
-\textbf{Input feature.} Mô hình chỉ nhìn thấy feature trích sẵn, mỗi giây một vector action recognition và một vector sound event, không có lời nói và không có chi tiết ở mức khung hình. Phân tích giới hạn của OmniCosC cho thấy một phép chiếu tuyến tính từ chính các feature này đã đạt 69,52, và thêm cả văn bản của bước đúng cũng chỉ tăng thêm khoảng 1,6 điểm. Do đó, khoảng cách còn lại với teacher chủ yếu nằm ở input feature chứ không ở kiến trúc head. Ngoài ra, mọi video được lấy mẫu lại về $T = 256$ điểm, nên với video dài, các bước rất ngắn chỉ chiếm vài điểm của tầng mịn nhất.
+\textbf{Phụ thuộc vào recipe đúng.} Khi không dùng recipe GT ở đâu cả, mAP giảm khoảng 9--10 điểm (Mục~\ref{sec:predrecipe}). Với mô hình đầy đủ, chúng tôi mới đo trường hợp bỏ recipe GT khỏi việc chọn bước, còn conditioning vẫn dùng recipe GT; trường hợp conditioning theo recipe dự đoán và huấn luyện với recipe dự đoán chưa được thử.
 
-\textbf{Đánh đổi giữa hai thang đo của embedding.} InfoNCE làm embedding phân biệt các đoạn tốt hơn (OmniR@1 tăng) nhưng kéo embedding xa teacher hơn (OmniCosC giảm); bỏ InfoNCE thì ngược lại (dòng (g) của Bảng~\ref{tab:ablation}). Chưa có cấu hình nào tốt nhất trên cả hai thang đo. Ridge regression bù lại phần OmniCosC, nhưng đó là một phép chiếu tuyến tính cố định, không được học cùng mô hình.
+\textbf{Đặc trưng đầu vào.} Mô hình chỉ thấy đặc trưng trích sẵn, mỗi giây một vector đặc trưng hành động và một vector đặc trưng âm thanh, không có lời nói và không có chi tiết ở mức khung hình. Phân tích giới hạn của OmniCosC cho thấy một phép chiếu tuyến tính từ chính các đặc trưng này đã đạt 69,52, và thêm cả văn bản của bước đúng cũng chỉ tăng thêm khoảng 1,6 điểm; khoảng cách còn lại với teacher chủ yếu nằm ở đặc trưng đầu vào. Ngoài ra, mọi video được lấy mẫu lại về $T = 256$ điểm, nên với video dài, các bước rất ngắn chỉ chiếm vài điểm của tầng mịn nhất.
 
-\textbf{Step grounding theo thời điểm.} Mô hình được tối ưu cho việc định vị đoạn và xếp hạng theo mAP. Thời điểm dùng cho R@1 chỉ được lấy là tâm của đoạn có điểm cao nhất, nên R@1 (37,96) còn thấp hơn VINA và các phương pháp training-free dùng mô hình đa phương thức lớn.
+\textbf{Đánh đổi giữa hai thang đo của embedding.} InfoNCE làm embedding phân biệt các đoạn tốt hơn (OmniR@1 tăng) nhưng kéo embedding xa teacher hơn (OmniCosC giảm); bỏ InfoNCE thì ngược lại (dòng (g) của Bảng~\ref{tab:ablation}). Ridge regression bù lại phần OmniCosC, nhưng đó là một phép chiếu tuyến tính cố định, không được học cùng mô hình.
 
-\textbf{Phụ thuộc vào teacher.} Embedding của student chỉ tốt bằng teacher và chỉ được học trên các đoạn GT có teacher embedding. Teacher gặp lỗi hay thiên lệch gì thì student cũng thừa hưởng lỗi và thiên lệch đó, và chưa có đánh giá nào cho thấy embedding hữu ích ở các đoạn nằm ngoài GT.
+\textbf{Step grounding theo thời điểm.} Thời điểm dùng cho R@1 chỉ được lấy là tâm của đoạn có điểm cao nhất, nên R@1 (37,96) còn thấp hơn VINA và các phương pháp không cần huấn luyện dùng mô hình đa phương thức lớn.
 
-\textbf{Truy hồi bước.} Ở Mục~\ref{sec:retrieval}, checkpoint của OmniRetriever-HT, các tham số $\theta$, $L_{\min}$, $L_{\mathrm{fill}}$, $\beta$ và cách chấm chính đều được chọn trên val\_seen, và $\beta$ nằm ở biên trên của lưới, nên các số trên val lạc quan. Trên YouCook2, cộng vector student vào vector Omni làm R@1 giảm; giả thuyết của chúng tôi là recipe bị đoán sai trên miền khác làm vector student yếu đi, nhưng điều này chưa được đo. Lần chấm benchmark đầu có lỗi lệch giữa câu hỏi và kho video; chúng tôi sửa lỗi, khoá lại giao thức và chấm lại mà không đổi tham số nào. Dữ liệu pretrain của OmniRetriever gốc cũng lấy từ YouTube nên không loại trừ hết khả năng trùng video với benchmark.
+\textbf{Phụ thuộc vào teacher.} Embedding của student chỉ tốt bằng teacher và chỉ được học trên các đoạn GT có teacher embedding. OmniRetriever-HT đã mất một phần năng lực truy hồi chung sau khi tinh chỉnh (Mục~\ref{sec:omniht}).
+
+\textbf{Truy hồi bước.} Ở Mục~\ref{sec:retrieval}, bộ định vị là cấu hình nền (a); mô hình đầy đủ (f) chưa được kiểm chứng ở truy hồi. Checkpoint của OmniRetriever-HT, các tham số $\theta$, $L_{\min}$, $L_{\mathrm{fill}}$, $\beta$ và cách chấm chính đều được chọn trên val\_seen, và $\beta$ nằm ở biên trên của lưới, nên các số trên val lạc quan. Khi nhiều vector, cắt theo sự kiện chưa hơn cắt đều cùng số vector. Benchmark được chấm ba lần với cùng tham số đã khoá: lượt đầu có lỗi lệch giữa câu hỏi và kho video; lượt thứ hai, dùng trong bản nộp đầu, chỉ có 635 trong 1.500 video do việc trích đặc trưng dừng giữa chừng (4.967 câu; K1--K4 đạt, K4 sát ngưỡng với cận dưới +0,08); lượt thứ ba trên đủ 1.500 video là kết quả của bản này, và K4 không còn đạt. Số của hai lượt đầu đã được thấy trước lượt thứ ba. Mỗi cấu hình truy hồi chỉ có một lượt huấn luyện; CI chỉ phản ánh biến thiên theo video. Dữ liệu tiền huấn luyện của OmniRetriever gốc cũng lấy từ YouTube nên không loại trừ hết khả năng trùng video với benchmark.
 
 \section{Kết luận}
-Bài báo trình bày một mô hình multi-task audio-visual cho instructional video nấu ăn, thực hiện đồng thời step localization, recipe recognition và tạo multimodal embedding cho mỗi đoạn. Trên val\_seen của HT-Step, mô hình đạt mAP 30,99, cao hơn hẳn các phương pháp training-free gần đây và xấp xỉ các mô hình supervised của bài báo gốc. Với multimodal embedding, việc ghép một ridge regression dạng đóng lúc inference tăng OmniCosC gần tám điểm mà không cần huấn luyện lại, và phân tích cận trên cho thấy giới hạn còn lại nằm chủ yếu ở input feature. Hướng tiếp theo gồm dùng frame feature và lời nói giàu hơn, đánh giá trên tập dữ liệu khác, và chạy nhiều seed để có khoảng tin cậy.
+Bài báo trình bày một mô hình đa nhiệm âm thanh--hình ảnh cho video hướng dẫn nấu ăn, thực hiện đồng thời định vị bước, nhận diện recipe và tạo embedding đa phương thức cho mỗi đoạn. Trên val\_seen của HT-Step, mô hình đầy đủ đạt mAP 30,99 trên 510 video có đặc trưng và 26,73 trên đủ 600 video, cao hơn hẳn các phương pháp không cần huấn luyện gần đây. Ablation cho thấy định vị dựa vào luồng hình và recipe conditioning; âm thanh và cross-attention không làm mAP thay đổi, và trên cùng giao thức, mô hình đơn nhiệm (32,42) cũng như cấu hình kiểu ActionFormer-T (32,04) định vị tốt hơn mô hình đầy đủ (30,86). Học đa nhiệm vì vậy đổi khoảng 1,6 mAP lấy recipe head và embedding cho mỗi đoạn trong cùng một lượt chạy. Với embedding, ghép một ridge regression dạng đóng lúc suy luận tăng OmniCosC gần tám điểm mà không cần huấn luyện lại, và riêng ridge regression đã vượt hai student head, cho thấy giới hạn còn lại nằm chủ yếu ở đặc trưng đầu vào. Khi không có recipe GT, mAP giảm khoảng 9--10 điểm. Với đặc trưng có sẵn, một lượt của bộ định vị tốn 0,091 giây trên A100, khoảng 88 lần ít hơn chạy OmniRetriever-HT trên mọi đoạn.
 
-Ở phần ứng dụng, các đoạn và segment-wise head của mô hình được dùng làm chỉ mục đa vector cho truy hồi video và định vị khoảnh khắc. Với tham số khoá trên val, cắt theo sự kiện nâng R@1 zero-shot trên YouCook2 từ 6,56 lên 17,15 với vector Omni; phương pháp đề xuất có tác dụng zero-shot trên YouCook2, cả so với một vector lẫn so với cắt đều cùng số đoạn (+7,45 và +4,77 điểm R@1), và ranh giới sự kiện giúp định vị đúng khoảnh khắc. Tuy vậy, trên YouCook2 việc cộng vector student vào vector Omni làm R@1 giảm, lợi thế so với cắt đều theo độ dài chưa phân biệt được, và mỗi cấu hình chỉ chạy một seed.
+Ở phần ứng dụng, các đoạn của cấu hình nền (a) được dùng làm chỉ mục đa vector cho truy hồi video và định vị khoảnh khắc. Với tham số khoá trên val, trên YouCook2 chỉ mục nâng R@1 của vector Omni từ 3,76 lên 10,82, và phương pháp đề xuất hơn một vector cho mỗi video +4,88 điểm. Khi so cùng số vector, ranh giới sự kiện chỉ còn hơn cắt đều khi ít vector, và cộng vector student của (a) làm R@1 giảm 2,17 điểm. Hướng tiếp theo gồm tìm cách để các nhiệm vụ phụ không làm giảm định vị, đưa mô hình đầy đủ (f) vào truy hồi, huấn luyện với recipe dự đoán, dùng đặc trưng khung hình và lời nói giàu hơn, và chạy nhiều seed cho mọi dòng ablation.
 
 \begin{thebibliography}{00}
 \bibitem{htstep} T. Afouras, E. Mavroudi, T. Nagarajan, H. Wang, and L. Torresani, ``HT-Step: Aligning instructional articles with how-to videos,'' in \textit{Proc. NeurIPS Datasets and Benchmarks Track}, 2023.
 \bibitem{howto100m} A. Miech, D. Zhukov, J.-B. Alayrac, M. Tapaswi, I. Laptev, and J. Sivic, ``HowTo100M: Learning a text-video embedding by watching hundred million narrated video clips,'' in \textit{Proc. ICCV}, 2019, pp. 2630--2640.
-\bibitem{actionformer} C. Zhang, J. Wu, and Y. Li, ``ActionFormer: Localizing moments of actions with transformers,'' in \textit{Proc. ECCV}, 2022, pp. 492--510.
-\bibitem{uniav} T. Geng, T. Wang, Y. Zhang, J. Duan, W. Guan, F. Zheng, and L. Shao, ``UniAV: Unified audio-visual perception for multi-task video event localization,'' arXiv:2404.03179, 2024.
+\bibitem{actionformer} C.-L. Zhang, J. Wu, and Y. Li, ``ActionFormer: Localizing moments of actions with transformers,'' in \textit{Proc. ECCV}, 2022, pp. 492--510.
+\bibitem{uniav} T. Geng, T. Wang, Y. Zhang, J. Duan, W. Guan, F. Zheng, and L. Shao, ``UniAV: Unified audio-visual perception for multi-task video event localization,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 47, no. 11, pp. 10280--10294, 2025, arXiv:2404.03179.
 \bibitem{vina} E. Mavroudi, T. Afouras, and L. Torresani, ``Learning to ground instructional articles in videos through narrations,'' in \textit{Proc. ICCV}, 2023.
-\bibitem{baglm} L. Zanella, M. Mancini, \textit{et al.}, ``Training-free online video step grounding,'' in \textit{Proc. NeurIPS}, 2025, arXiv:2510.16989.
-\bibitem{hsd} ``Hierarchical step decomposition for training-free online video step grounding,'' arXiv:2610.40153, 2026.
+\bibitem{baglm} L. Zanella, M. Mancini, Y. Wang, A. Tonioni, and E. Ricci, ``Training-free online video step grounding,'' in \textit{Proc. NeurIPS}, 2025, arXiv:2510.16989.
+\bibitem{hsd} L. Zhou, L. Zanella, P. Rota, M. Mancini, and E. Ricci, ``Hierarchical step decomposition for training-free online video step grounding,'' in \textit{Proc. WACV}, 2027, arXiv:2610.40153.
 \bibitem{kd} G. Hinton, O. Vinyals, and J. Dean, ``Distilling the knowledge in a neural network,'' arXiv:1503.02531, 2015.
 \bibitem{infonce} A. van den Oord, Y. Li, and O. Vinyals, ``Representation learning with contrastive predictive coding,'' arXiv:1807.03748, 2018.
-\bibitem{omniretriever} Y. Liu \textit{et al.}, ``OmniRetriever: Any-to-any audio-video-text retrieval via fusion-as-teacher distillation,'' arXiv:2605.26641, 2026.
-\bibitem{wave} ``WAVE: Learning unified and versatile audio-visual embeddings with multimodal LLM,'' 2025.
-\bibitem{internvideo2} Y. Wang \textit{et al.}, ``InternVideo2: Scaling foundation models for multimodal video understanding,'' in \textit{Proc. ECCV}, 2024.
-\bibitem{beats} S. Chen \textit{et al.}, ``BEATs: Audio pre-training with acoustic tokenizers,'' in \textit{Proc. ICML}, 2023.
+\bibitem{omniretriever} Y. Liu, C.-H. Wu, E. Zhou, and J. Shen, ``OmniRetriever: Any-to-any audio-video-text retrieval via fusion-as-teacher distillation,'' in \textit{Proc. EMNLP}, 2026, pp. 12455--12472, arXiv:2605.26641.
+\bibitem{wave} C. Tang, Q. Xiao, K. Mei, T. Wang, F. Rao, and C. Zhang, ``WAVE: Learning unified \& versatile audio-visual embeddings with multimodal LLM,'' in \textit{Proc. ICLR}, 2026, arXiv:2509.21990.
+\bibitem{internvideo2} Y. Wang, K. Li, X. Li, J. Yu, Y. He, G. Chen, B. Pei, R. Zheng, Z. Wang, Y. Shi \textit{et al.}, ``InternVideo2: Scaling foundation models for multimodal video understanding,'' in \textit{Proc. ECCV}, 2024, pp. 396--416.
+\bibitem{beats} S. Chen, Y. Wu, C. Wang, S. Liu, D. Tompkins, Z. Chen, and F. Wei, ``BEATs: Audio pre-training with acoustic tokenizers,'' in \textit{Proc. ICML}, 2023.
 \bibitem{focal} T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Dollár, ``Focal loss for dense object detection,'' in \textit{Proc. ICCV}, 2017, pp. 2980--2988.
 \bibitem{diou} Z. Zheng, P. Wang, W. Liu, J. Li, R. Ye, and D. Ren, ``Distance-IoU loss: Faster and better learning for bounding box regression,'' in \textit{Proc. AAAI}, 2020, pp. 12993--13000.
 \bibitem{bmn} T. Lin, X. Liu, X. Li, E. Ding, and S. Wen, ``BMN: Boundary-matching network for temporal action proposal generation,'' in \textit{Proc. ICCV}, 2019.
 \bibitem{gtad} M. Xu, C. Zhao, D. S. Rojas, A. Thabet, and B. Ghanem, ``G-TAD: Sub-graph localization for temporal action detection,'' in \textit{Proc. CVPR}, 2020.
-\bibitem{clip} A. Radford \textit{et al.}, ``Learning transferable visual models from natural language supervision,'' in \textit{Proc. ICML}, 2021.
+\bibitem{clip} A. Radford, J. W. Kim, C. Hallacy, A. Ramesh, G. Goh, S. Agarwal, G. Sastry, A. Askell, P. Mishkin, J. Clark, G. Krueger, and I. Sutskever, ``Learning transferable visual models from natural language supervision,'' in \textit{Proc. ICML}, 2021.
 \bibitem{clip4clip} H. Luo, L. Ji, M. Zhong, Y. Chen, W. Lei, N. Duan, and T. Li, ``CLIP4Clip: An empirical study of CLIP for end to end video clip retrieval and captioning,'' \textit{Neurocomputing}, vol. 508, pp. 293--304, 2022.
 \bibitem{rkd} W. Park, D. Kim, Y. Lu, and M. Cho, ``Relational knowledge distillation,'' in \textit{Proc. CVPR}, 2019.
 \bibitem{moco} K. He, H. Fan, Y. Wu, S. Xie, and R. Girshick, ``Momentum contrast for unsupervised visual representation learning,'' in \textit{Proc. CVPR}, 2020.
@@ -487,6 +703,7 @@ Bài báo trình bày một mô hình multi-task audio-visual cho instructional 
 \bibitem{colbert} O. Khattab and M. Zaharia, ``ColBERT: Efficient and effective passage search via contextualized late interaction over BERT,'' in \textit{Proc. SIGIR}, 2020, pp. 39--48.
 \bibitem{youcook2} L. Zhou, C. Xu, and J. J. Corso, ``Towards automatic learning of procedures from web instructional videos,'' in \textit{Proc. AAAI}, 2018, pp. 7590--7598.
 \bibitem{bootstrap} B. Efron and R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. New York, NY, USA: Chapman \& Hall, 1993.
+\bibitem{lora} E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, and W. Chen, ``LoRA: Low-rank adaptation of large language models,'' in \textit{Proc. ICLR}, 2022.
 \end{thebibliography}
 
 \end{document}
