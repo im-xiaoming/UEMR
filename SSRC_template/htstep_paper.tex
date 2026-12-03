@@ -236,16 +236,16 @@ HT-Step train, có nhãn & 17.472 & 103.293 & 394 & 617 recipe, 433 activity, 49
 \quad train OmniRetriever-HT & 6.993 & 43.261 & -- & có mp4 cắt được \\
 \hline
 HT-Step val\_seen & 600 & 3.441 & 383 & 120 activity; đoạn TB 15,9 s \\
-\quad có đặc trưng (val) & 510 & 2.990 & -- & 5,86 bước / video; trung vị 351 s \\
+\quad có đặc trưng (val) & 510 & 2.990 & 392 & 5,86 bước / video; trung vị 351 s \\
 \quad có đặc trưng, bản mở rộng & 512 & 3.003 & 391 & dùng ở Mục~\ref{sec:modal} \\
 \hline
 YouCook2 (train + val) & 1.790 & -- & -- & có nhãn \\
-\quad kho benchmark & 1.500 & 11.590 & -- & 7,73 bước / video; 0 ID trùng HT-Step \\
+\quad kho benchmark & 1.500 & 11.590 & 316 & 7,73 bước / video; 0 ID trùng HT-Step \\
 \hline
 \end{tabular}
 \end{table*}
 
-Ở tập train, chỉ 5.826 trong 17.472 video có nhãn (33,3\%) có đặc trưng: phần còn lại gồm các video không còn tải được từ YouTube và các video chưa được trích đặc trưng trong giới hạn tài nguyên tính toán; chúng tôi không ghi nhận riêng tỉ lệ của từng nguyên nhân. Trong 36.026 đoạn train có đặc trưng, 2.581 đoạn (7,16\%) không có teacher embedding: 2.321 đoạn không có mp4, 89 mp4 không tải hoặc chuyển đổi được và 171 lỗi mã hoá. Sau khi nộp bài, việc trích đặc trưng được làm tiếp: bản dữ liệu mở rộng có đặc trưng cho 7.149 video train (40,9\%) và 512 video val\_seen. Danh sách ID của 512 video val\_seen này được công bố cùng mã nguồn.
+Ở tập train, chỉ 5.826 trong 17.472 video có nhãn (33,3\%) có đặc trưng: phần còn lại gồm các video không còn tải được từ YouTube và các video chưa được trích đặc trưng trong giới hạn tài nguyên tính toán; chúng tôi không ghi nhận riêng tỉ lệ của từng nguyên nhân. Trong 36.026 đoạn train có đặc trưng, 2.581 đoạn (7,16\%) không có teacher embedding: 2.321 đoạn không có mp4, 89 mp4 không tải hoặc chuyển đổi được và 171 lỗi mã hoá. Sau khi nộp bài, việc trích đặc trưng được làm tiếp: bản dữ liệu mở rộng có đặc trưng cho 7.149 video train (40,9\%) và 512 video val\_seen. Danh sách ID của 510 video val\_seen dùng cho kết quả chính và của 512 video val\_seen của bản mở rộng được công bố cùng mã nguồn.
 
 \subsection{Thang đo}
 \begin{itemize}
@@ -258,7 +258,7 @@ YouCook2 (train + val) & 1.790 & -- & -- & có nhãn \\
 \end{itemize}
 
 \subsection{Cài đặt}
-Mô hình được huấn luyện bằng AdamW, batch 32, learning rate $3 \cdot 10^{-4}$ (lớp chiếu văn bản $3 \cdot 10^{-3}$), weight decay $10^{-4}$, 2 epoch warmup tuyến tính rồi cosine decay trong 13 epoch, drop path 0,1. Mô hình được đánh giá bằng exponential moving average (EMA, hệ số 0,999) của trọng số. Lúc huấn luyện, video bị cắt ngẫu nhiên (giữ 95--100\% độ dài) và recipe đưa vào luôn là recipe GT. Huấn luyện dừng sớm khi không thang đo nào trong mAP, ArtAcc, OmniCosC tăng thêm ít nhất 0,3 trong 2 epoch liên tiếp; checkpoint được chọn theo mAP. Mỗi lượt huấn luyện mất khoảng 26 phút trên một GPU A100. Teacher của mọi lượt là OmniRetriever-HT (Mục~\ref{sec:input}), trừ các lượt ở Mục~\ref{sec:modal}.
+Mô hình được huấn luyện bằng AdamW, batch 32, learning rate $3 \cdot 10^{-4}$ (lớp chiếu văn bản $3 \cdot 10^{-3}$), weight decay $10^{-4}$, 2 epoch warmup tuyến tính rồi cosine decay trong 13 epoch, drop path 0,1. Mô hình được đánh giá bằng exponential moving average (EMA, hệ số 0,999) của trọng số. Lúc huấn luyện, video bị cắt ngẫu nhiên (giữ 95--100\% độ dài) và recipe đưa vào luôn là recipe GT. Huấn luyện dừng sớm khi không thang đo nào trong mAP, ArtAcc, OmniCosC tăng thêm ít nhất 0,3 trong 2 epoch liên tiếp; checkpoint được chọn theo mAP. Mỗi lượt huấn luyện mất khoảng 26 phút trên một GPU A100. Teacher của mọi lượt là OmniRetriever-HT (Mục~\ref{sec:input}).
 
 \subsection{Kết quả chính}
 Bảng~\ref{tab:main} cho kết quả của mô hình đầy đủ, ký hiệu (f) ở Bảng~\ref{tab:ablation}. Trên 510 video có đặc trưng, mô hình đạt mAP 30,99; trên đủ 600 video, với 90 video không tải được tính là bỏ sót toàn bộ, mAP là 26,73 (Bảng~\ref{tab:sota}). Ghép ridge regression không thay đổi các thang đo định vị nhưng nâng OmniCosC từ 66,01 lên 73,86 và OmniR@1 từ 69,00 lên 69,90. Đáng chú ý là riêng ridge regression, một phép chiếu tuyến tính từ đặc trưng đầu vào, đã đạt OmniCosC 69,52, cao hơn hai student head ghép lại (66,01), dù OmniR@1 thấp hơn hẳn (60,00 so với 69,00). Ghép cả ba tốt hơn từng phần riêng: hai student head và ridge regression nắm được những phần khác nhau của teacher embedding.
@@ -346,7 +346,7 @@ Cấu hình & mAP & R@0,5 & mIoU & Acc & ArtAcc & OmniCosC & OmniR@1 \\
 Một số nhận xét:
 \begin{itemize}
 \item \textbf{InfoNCE đổi OmniCosC lấy OmniR@1.} Từ (b) sang (c), OmniR@1 tăng từ 51,30 lên 65,38 nhưng OmniCosC giảm từ 71,85 xuống 67,71. InfoNCE dạy student gần teacher của mình \emph{hơn} các teacher khác, chứ không kéo student \emph{sát} teacher.
-\item \textbf{Cắt ngẫu nhiên nhẹ hơn giúp định vị.} Từ (d) sang (e), mAP tăng 0,70 và Acc tăng 1,65.
+\item \textbf{Cắt ngẫu nhiên nhẹ hơn có thể giúp định vị.} Từ (d) sang (e), mAP tăng 0,70 và Acc tăng 1,65; mức tăng mAP còn dưới ngưỡng khoảng 0,85 điểm cho hai lượt một seed (Mục~\ref{sec:seed}).
 \item \textbf{Ridge regression bù lại phần OmniCosC đã mất.} Dòng (f) đạt OmniCosC 73,86, cao hơn cả dòng (a) không dùng InfoNCE, trong khi vẫn giữ OmniR@1 gần 70.
 \item \textbf{Bỏ InfoNCE khỏi mô hình đầy đủ xác nhận lại sự đánh đổi trên.} Dòng (g) tăng OmniCosC lên 74,83 và mAP lên 31,09, nhưng OmniR@1 giảm 7,43 điểm, còn 62,47. Chúng tôi giữ (f) làm mô hình đầy đủ vì embedding của nó phân biệt các đoạn tốt hơn hẳn, trong khi mAP chỉ kém 0,10, nằm trong dao động giữa các seed (Mục~\ref{sec:seed}).
 \end{itemize}
@@ -468,13 +468,14 @@ Cho một câu mô tả một bước nấu ăn, hệ thống phải tìm video 
 Dùng ở & Mục III--IV & Mục V \\
 Teacher & OmniRetriever-HT & OmniRetriever-HT \\
 mAP, recipe GT & 30,99 & 30,31 \\
-mAP, recipe dự đoán & chưa đo & 20,14 \\
+mAP, recipe dự đoán & --$^{\ast}$ & 20,14 \\
 ArtAcc & 59,80 & 59,61 \\
 OmniCosC / OmniR@1, recipe GT & 73,86 / 69,90 & 72,20 / 52,04 \\
-OmniCosC / OmniR@1, recipe dự đoán & chưa đo & 71,71 / 50,57 \\
+OmniCosC / OmniR@1, recipe dự đoán & --$^{\ast}$ & 71,71 / 50,57 \\
 Vector student cho truy hồi & -- & segment-wise head $\mathbf{h}_i$ \\
 \hline
-\end{tabular}
+\end{tabular}\\[2pt]
+\parbox{0.95\columnwidth}{\footnotesize $^{\ast}$Chưa chạy (f) với recipe dự đoán ở cả conditioning lẫn việc chọn bước; với (f), chỉ có trường hợp bỏ recipe GT khỏi việc chọn bước (Mục~\ref{sec:predrecipe}).}
 \end{table}
 
 \subsection{Mô hình truy hồi OmniRetriever-HT}
@@ -627,7 +628,15 @@ Kết quả K4, K5 là của vector segment-wise head của cấu hình nền (a
 \emph{Dạng câu hỏi khác nhau.} Câu hỏi trên val có dạng ``$\langle$activity$\rangle$: $\langle$headline$\rangle$'' như lúc tinh chỉnh teacher, còn câu YouCook2 là câu mô tả tự do. Yếu tố này chưa được tách riêng.
 
 \subsection{Chi phí suy luận}
-Tỉ lệ tham số khoảng 51 lần (7 tỉ so với 137 triệu) không phải tỉ lệ tăng tốc của cả hệ thống, vì student vẫn cần đặc trưng InternVideo2 và BEATs trích sẵn. Bảng~\ref{tab:cost} ghi các chi phí đã đo. Bộ định vị chạy một lượt cho mỗi video và cho cùng lúc các đoạn, nhãn bước, recipe và vector $\mathbf{h}_i$ của mọi đoạn; OmniRetriever-HT phải chạy một lần cho mỗi đoạn. Với đặc trưng đã trích sẵn, một lượt của mô hình đầy đủ (136,52 triệu tham số) tốn 41,55 GFLOPs, 0,091 giây trên A100 với batch 1 (trung vị trên 100 video) và 0,23 giây trên CPU 6 luồng; với batch 32, cả 512 video val\_seen chạy trong 14,29 giây, tức khoảng 0,028 giây mỗi video. Trọng số chiếm 544 MB VRAM, đỉnh 584 MB với batch 1 và 1.208 MB với batch 32. Trên val, chạy OmniRetriever-HT trên mọi đoạn Sự kiện + lấp tốn khoảng 8,0 giây mỗi video, gấp khoảng 88 lần một lượt của bộ định vị trên GPU và 35 lần trên CPU. Tỉ lệ này chưa tính thời gian trích đặc trưng InternVideo2 và BEATs, mà chúng tôi chưa đo đủ tin cậy. Phía truy vấn, MaxSim trên chỉ mục YouCook2 (42.225 vector 3584 chiều, cùng kích thước với 1.500 video $\times$ 28,15 đoạn) tốn 0,48 ms mỗi câu trên GPU (fp16, 289 MB) và 9,58 ms trên CPU (fp32, 577 MB), đo trên vector ngẫu nhiên cùng kích thước; mọi cách chấm còn cần chạy bộ mã hoá văn bản của OmniRetriever-HT một lần cho mỗi câu, phần này chưa đo.
+Tỉ lệ tham số khoảng 51 lần (7 tỉ so với 137 triệu) không phải tỉ lệ tăng tốc của cả hệ thống, vì bộ định vị cần đặc trưng InternVideo2 và BEATs. Bảng~\ref{tab:cost} ghi các chi phí đã đo trên A100-SXM4-40GB.
+
+\emph{Trích đặc trưng.} Chúng tôi trích lại đặc trưng bằng đúng script đã tạo đặc trưng huấn luyện và đặc trưng YouCook2 (batch 32, 8 luồng giải mã), trên 9 video (5 video val\_seen chọn theo tầng độ dài, 4 video YouCook2, seed 0) sau một lượt khởi động. Thời gian tỉ lệ với độ dài video: khi chạy như script, mỗi phút video tốn 7,77 giây (IQR 7,77--7,78 trên val; 7,76 trên YouCook2). Gần hết thời gian là InternVideo2 (7,59 giây mỗi phút khi đo riêng); BEATs tốn 0,20 giây, còn giải mã khung hình và âm thanh (0,6--0,9 giây) chạy song song với GPU. Với độ dài trung bình 391,5 giây (val, 510 video) và 315,6 giây (YouCook2, 1.500 video), trích đặc trưng tốn khoảng 50,7 và 40,8 giây mỗi video, VRAM đỉnh 6,6 GB. Mẫu đo nhỏ, nhưng thời gian trên mỗi phút video gần như không đổi giữa các video.
+
+\emph{Bộ định vị.} Bộ định vị chạy một lượt cho mỗi video và cho cùng lúc các đoạn, nhãn bước, recipe và vector $\mathbf{h}_i$ của mọi đoạn; OmniRetriever-HT phải chạy một lần cho mỗi đoạn. Với đặc trưng đã trích sẵn, một lượt của mô hình đầy đủ (136,52 triệu tham số) tốn 41,55 GFLOPs, 0,091 giây trên A100 với batch 1 (trung vị trên 100 video) và 0,23 giây trên CPU 6 luồng; với batch 32, cả 512 video val\_seen chạy trong 14,29 giây, tức khoảng 0,028 giây mỗi video. Trọng số chiếm 544 MB VRAM, đỉnh 584 MB với batch 1 và 1.208 MB với batch 32.
+
+\emph{Chi phí mỗi video theo cách chấm.} OmniRetriever-HT tốn 0,24 giây mỗi đoạn, đã gồm giải mã 8 khung hình và 8 giây âm thanh trên 4 luồng chạy song song với GPU, tức khoảng 8,0 giây mỗi video trên val (33,2 đoạn) và 6,9 giây trên YouCook2 (28,15 đoạn). Cách chấm Omni và cách chấm Omni + student (phương pháp đề xuất) trên Sự kiện + lấp đều cần trích đặc trưng, chạy bộ định vị để cắt đoạn và chạy OmniRetriever-HT trên mọi đoạn: khoảng 58,8 giây mỗi video trên val và 47,8 giây trên YouCook2. Cách chấm Student bỏ được mô hình 7 tỉ tham số phía video nhưng vẫn cần trích đặc trưng: khoảng 50,8 và 40,9 giây, chỉ ít hơn 1,16 lần trên val và 1,17 lần trên YouCook2. Phương pháp đề xuất vì vậy không nhanh hơn cách chấm Omni. Tỉ lệ khoảng 88 lần giữa OmniRetriever-HT trên mọi đoạn (8,0 giây) và một lượt của bộ định vị (0,091 giây) chỉ đúng khi đặc trưng đã có sẵn. Ngược lại, cách chấm Omni trên cửa sổ cắt đều theo độ dài, với $L$ cố định, không cần đặc trưng hay bộ định vị khi chạy (khoảng 8,0 giây mỗi video trên val), và trên YouCook2 đạt R@1 10,67, ngang Omni trên Sự kiện + lấp (10,82) và cao hơn phương pháp đề xuất (8,65) (Bảng~\ref{tab:ret_dev}).
+
+\emph{Phía truy vấn.} Bộ mã hoá văn bản của OmniRetriever-HT tốn 51,7 ms mỗi câu (batch 1, trung vị trên 10 câu val; 51,3 ms trên 10 câu YouCook2), với 18,8 GB VRAM cho trọng số. MaxSim trên chỉ mục YouCook2 (42.225 vector 3584 chiều, cùng kích thước với 1.500 video $\times$ 28,15 đoạn) tốn 0,48 ms mỗi câu trên GPU (fp16, 289 MB) và 9,58 ms trên CPU (fp32, 577 MB), đo trên vector ngẫu nhiên cùng kích thước.
 
 \begin{table}[t]
 \caption{Chi phí suy luận đã đo (GPU A100-SXM4-40GB; CPU 6 luồng; val: 510 video; YC2: 1500 video)}
@@ -639,19 +648,23 @@ Tỉ lệ tham số khoảng 51 lần (7 tỉ so với 137 triệu) không phả
 \hline
 Bước & Chi phí \\
 \hline
-Trích đặc trưng InternVideo2 + BEATs & chưa đo đủ tin cậy \\
+Trích đặc trưng InternVideo2 + BEATs$^{\ast}$ & 7,77 s / phút video (InternVideo2 7,59; BEATs 0,20); $\approx$ 50,7 s / video (val), 40,8 s (YC2); VRAM đỉnh 6,6 GB \\
 Bộ định vị (f), 136,52M tham số, mỗi video, đặc trưng có sẵn & 41,55 GFLOPs; 0,091 s (GPU, batch 1); $\approx$ 0,028 s (GPU, batch 32); 0,23 s (CPU) \\
 VRAM của bộ định vị & trọng số 544 MB; đỉnh 584 MB (batch 1), 1.208 MB (batch 32) \\
 OmniRetriever-HT 7B, mỗi đoạn & 0,24 s trên A100 (val 0,231--0,246; YC2 0,245) \\
 OmniRetriever-HT trên mọi đoạn Sự kiện + lấp & $\approx$ 8,0 s / video (val, 33,2 đoạn); $\approx$ 6,9 s / video (YC2, 28,15 đoạn) \\
-Cách chấm Student & 0 lần chạy 7B phía video \\
+\hline
+Tổng mỗi video: Omni, Omni + student (Sự kiện + lấp) & $\approx$ 58,8 s (val); 47,8 s (YC2) \\
+Tổng mỗi video: Student & $\approx$ 50,8 s (val); 40,9 s (YC2); 0 lần chạy 7B phía video \\
 \hline
 Chỉ mục val, fp16, 3584 chiều & Omni hoặc Student: 16.939 vector, 121,4 MB; Omni + student: 242,8 MB \\
+Mã hoá một câu hỏi, OmniRetriever-HT$^{\ast}$ & 51,7 ms (batch 1); trọng số 18,8 GB VRAM \\
 MaxSim, chỉ mục cỡ YC2 (42.225 vector) & 0,48 ms / câu (GPU, fp16, 289 MB); 9,58 ms / câu (CPU, fp32, 577 MB) \\
 \hline
 Huấn luyện bộ định vị & $\approx$ 26 phút, một A100 \\
 \hline
-\end{tabular}
+\end{tabular}\\[2pt]
+\parbox{0.95\columnwidth}{\footnotesize $^{\ast}$Đo trên 9 video (5 val, 4 YC2) và 20 câu hỏi; thời gian trên mỗi phút video gần như không đổi giữa các video. Tổng mỗi video = trích đặc trưng + bộ định vị (GPU, batch 1) + OmniRetriever-HT trên mọi đoạn nếu có.}
 \end{table}
 
 \section{Hạn chế}
@@ -670,10 +683,12 @@ Huấn luyện bộ định vị & $\approx$ 26 phút, một A100 \\
 
 \textbf{Phụ thuộc vào teacher.} Embedding của student chỉ tốt bằng teacher và chỉ được học trên các đoạn GT có teacher embedding. OmniRetriever-HT đã mất một phần năng lực truy hồi chung sau khi tinh chỉnh (Mục~\ref{sec:omniht}).
 
-\textbf{Truy hồi bước.} Ở Mục~\ref{sec:retrieval}, bộ định vị là cấu hình nền (a); mô hình đầy đủ (f) chưa được kiểm chứng ở truy hồi. Checkpoint của OmniRetriever-HT, các tham số $\theta$, $L_{\min}$, $L_{\mathrm{fill}}$, $\beta$ và cách chấm chính đều được chọn trên val\_seen, và $\beta$ nằm ở biên trên của lưới, nên các số trên val lạc quan. Khi nhiều vector, cắt theo sự kiện chưa hơn cắt đều cùng số vector. Benchmark được chấm ba lần với cùng tham số đã khoá: lượt đầu có lỗi lệch giữa câu hỏi và kho video; lượt thứ hai, dùng trong bản nộp đầu, chỉ có 635 trong 1.500 video do việc trích đặc trưng dừng giữa chừng (4.967 câu; K1--K4 đạt, K4 sát ngưỡng với cận dưới +0,08); lượt thứ ba trên đủ 1.500 video là kết quả của bản này, và K4 không còn đạt. Số của hai lượt đầu đã được thấy trước lượt thứ ba. Mỗi cấu hình truy hồi chỉ có một lượt huấn luyện; CI chỉ phản ánh biến thiên theo video. Dữ liệu tiền huấn luyện của OmniRetriever gốc cũng lấy từ YouTube nên không loại trừ hết khả năng trùng video với benchmark.
+\textbf{Chi phí.} Trích đặc trưng InternVideo2 chiếm phần lớn chi phí của cả hệ thống, nên lợi thế chi phí của vector student nhỏ (khoảng 1,16 lần), và phương pháp đề xuất vẫn chạy OmniRetriever-HT trên mọi đoạn. Thời gian trích đặc trưng và thời gian mã hoá câu hỏi được đo trên mẫu nhỏ (9 video, 20 câu).
+
+\textbf{Truy hồi bước.} Ở Mục~\ref{sec:retrieval}, bộ định vị là cấu hình nền (a); mô hình đầy đủ (f) chưa được kiểm chứng ở truy hồi, kể cả ở dạng chỉ thay vector student của (a) bằng vector của (f) trên cùng các đoạn. Checkpoint của OmniRetriever-HT, các tham số $\theta$, $L_{\min}$, $L_{\mathrm{fill}}$, $\beta$ và cách chấm chính đều được chọn trên val\_seen, và $\beta$ nằm ở biên trên của lưới, nên các số trên val lạc quan. Khi nhiều vector, cắt theo sự kiện chưa hơn cắt đều cùng số vector. Benchmark được chấm ba lần với cùng tham số đã khoá: lượt đầu có lỗi lệch giữa câu hỏi và kho video; lượt thứ hai, dùng trong bản nộp đầu, chỉ có 635 trong 1.500 video do việc trích đặc trưng dừng giữa chừng (4.967 câu; K1--K4 đạt, K4 sát ngưỡng với cận dưới +0,08); lượt thứ ba trên đủ 1.500 video là kết quả của bản này, và K4 không còn đạt. Số của hai lượt đầu đã được thấy trước lượt thứ ba. Mỗi cấu hình truy hồi chỉ có một lượt huấn luyện; CI chỉ phản ánh biến thiên theo video. Dữ liệu tiền huấn luyện của OmniRetriever gốc cũng lấy từ YouTube nên không loại trừ hết khả năng trùng video với benchmark.
 
 \section{Kết luận}
-Bài báo trình bày một mô hình đa nhiệm âm thanh--hình ảnh cho video hướng dẫn nấu ăn, thực hiện đồng thời định vị bước, nhận diện recipe và tạo embedding đa phương thức cho mỗi đoạn. Trên val\_seen của HT-Step, mô hình đầy đủ đạt mAP 30,99 trên 510 video có đặc trưng và 26,73 trên đủ 600 video, cao hơn hẳn các phương pháp không cần huấn luyện gần đây. Ablation cho thấy định vị dựa vào luồng hình và recipe conditioning; âm thanh và cross-attention không làm mAP thay đổi, và trên cùng giao thức, mô hình đơn nhiệm (32,42) cũng như cấu hình kiểu ActionFormer-T (32,04) định vị tốt hơn mô hình đầy đủ (30,86). Học đa nhiệm vì vậy đổi khoảng 1,6 mAP lấy recipe head và embedding cho mỗi đoạn trong cùng một lượt chạy. Với embedding, ghép một ridge regression dạng đóng lúc suy luận tăng OmniCosC gần tám điểm mà không cần huấn luyện lại, và riêng ridge regression đã vượt hai student head, cho thấy giới hạn còn lại nằm chủ yếu ở đặc trưng đầu vào. Khi không có recipe GT, mAP giảm khoảng 9--10 điểm. Với đặc trưng có sẵn, một lượt của bộ định vị tốn 0,091 giây trên A100, khoảng 88 lần ít hơn chạy OmniRetriever-HT trên mọi đoạn.
+Bài báo trình bày một mô hình đa nhiệm âm thanh--hình ảnh cho video hướng dẫn nấu ăn, thực hiện đồng thời định vị bước, nhận diện recipe và tạo embedding đa phương thức cho mỗi đoạn. Trên val\_seen của HT-Step, mô hình đầy đủ đạt mAP 30,99 trên 510 video có đặc trưng và 26,73 trên đủ 600 video, cao hơn hẳn các phương pháp không cần huấn luyện gần đây. Ablation cho thấy định vị dựa vào luồng hình và recipe conditioning; âm thanh và cross-attention không làm mAP thay đổi, và trên cùng giao thức, mô hình đơn nhiệm (32,42) cũng như cấu hình kiểu ActionFormer-T (32,04) định vị tốt hơn mô hình đầy đủ (30,86), với một seed mỗi cấu hình. Học đa nhiệm vì vậy đổi khoảng 1,6 mAP lấy recipe head và embedding cho mỗi đoạn trong cùng một lượt chạy. Với embedding, ghép một ridge regression dạng đóng lúc suy luận tăng OmniCosC gần tám điểm mà không cần huấn luyện lại, và riêng ridge regression đã vượt hai student head, cho thấy giới hạn còn lại nằm chủ yếu ở đặc trưng đầu vào. Khi không có recipe GT, mAP giảm khoảng 9--10 điểm. Với đặc trưng có sẵn, một lượt của bộ định vị tốn 0,091 giây trên A100, khoảng 88 lần ít hơn chạy OmniRetriever-HT trên mọi đoạn; nhưng tính cả trích đặc trưng (khoảng 7,8 giây mỗi phút video), cách chấm chỉ dùng vector student chỉ rẻ hơn chạy OmniRetriever-HT trên mọi đoạn khoảng 1,16 lần, và phương pháp truy hồi đề xuất không rẻ hơn cách chấm Omni.
 
 Ở phần ứng dụng, các đoạn của cấu hình nền (a) được dùng làm chỉ mục đa vector cho truy hồi video và định vị khoảnh khắc. Với tham số khoá trên val, trên YouCook2 chỉ mục nâng R@1 của vector Omni từ 3,76 lên 10,82, và phương pháp đề xuất hơn một vector cho mỗi video +4,88 điểm. Khi so cùng số vector, ranh giới sự kiện chỉ còn hơn cắt đều khi ít vector, và cộng vector student của (a) làm R@1 giảm 2,17 điểm. Hướng tiếp theo gồm tìm cách để các nhiệm vụ phụ không làm giảm định vị, đưa mô hình đầy đủ (f) vào truy hồi, huấn luyện với recipe dự đoán, dùng đặc trưng khung hình và lời nói giàu hơn, và chạy nhiều seed cho mọi dòng ablation.
 
