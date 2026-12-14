@@ -56,7 +56,7 @@ cfg = {
             # IoU-quality head: 'pos' = positive points only, target their own GT IoU (run14);
             # 'all' = every real point, target the IoU of its predicted segment with the best GT (detached)
             'iou_target': 'pos',
-            'iou_detach': False,     # with 'pos': detach the IoU target (it is not detached in run14)
+            'iou_detach': True,     # with 'pos': detach the IoU target (it is not detached in run14)
             # True: a score for every (point, article step) pair, focal loss over the article's steps (a
             # multi-class detector whose classes are the step texts); inference ranks (segment, step) pairs
             'step_scoring': False,
