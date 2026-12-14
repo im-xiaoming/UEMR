@@ -3,7 +3,7 @@
 
 cfg = {
     'output_folder': './ckpt/htstep',
-    'init_rand_seed': 1234567891,
+    'init_rand_seed': 2,
     'num_workers': 2,
     'batch_size': 32,            # per GPU: with torchrun on N GPUs one step sees N * batch_size videos
 
@@ -55,7 +55,7 @@ cfg = {
             'loss_weight_iou': 1.0,
             # IoU-quality head: 'pos' = positive points only, target their own GT IoU (run14);
             # 'all' = every real point, target the IoU of its predicted segment with the best GT (detached)
-            'iou_target': 'pos',
+            'iou_target': 'all',
             'iou_detach': False,     # with 'pos': detach the IoU target (it is not detached in run14)
             # True: a score for every (point, article step) pair, focal loss over the article's steps (a
             # multi-class detector whose classes are the step texts); inference ranks (segment, step) pairs
