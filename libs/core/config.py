@@ -3,7 +3,7 @@
 
 cfg = {
     'output_folder': './ckpt/htstep',
-    'init_rand_seed': 1234567891,
+    'init_rand_seed': 2,
     'num_workers': 2,
     'batch_size': 32,            # per GPU: with torchrun on N GPUs one step sees N * batch_size videos
 
