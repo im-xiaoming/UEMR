@@ -8,7 +8,4 @@ So với: **run16**
 
 ## File code khác run16
 
-```
- libs/core/config.py | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-```
+- [libs/core/config.py](libs/core/config.py): [L6](libs/core/config.py#L6)
