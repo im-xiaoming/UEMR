@@ -8,7 +8,4 @@ So với: **run17**
 
 ## File code khác run17
 
-```
- libs/core/config.py | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-```
+- [libs/core/config.py](libs/core/config.py): [L62](libs/core/config.py#L62)
