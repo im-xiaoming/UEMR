@@ -38,3 +38,5 @@ htstep_videos/
 *.aux
 *.out
 *.synctex.gz
+
+demo/cache/

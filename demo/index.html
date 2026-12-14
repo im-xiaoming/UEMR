@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>HT-Step demo</title>
+<style>
+  :root { --accent: #1f4e9a; --accent-soft: #e8eefa; --bg: #f4f6fa; --card: #fff; --text: #1d2433; --muted: #667085; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+  header { background: var(--accent); color: #fff; padding: 22px 0; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  header p { margin: 6px 0 0; opacity: .85; font-size: 14px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  .card { background: var(--card); border-radius: 12px; box-shadow: 0 1px 3px rgba(16,24,40,.08); padding: 18px 20px; margin: 18px 0; }
+  .card h3 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .pick { border: 2px dashed #c3cde0; border-radius: 10px; padding: 10px 14px; cursor: pointer; color: var(--muted); flex: 1; }
+  .pick:hover { border-color: var(--accent); color: var(--accent); }
+  .pick input { display: none; }
+  button { font: inherit; border-radius: 8px; cursor: pointer; transition: background .15s; }
+  #run { background: var(--accent); color: #fff; border: 0; padding: 11px 26px; font-weight: 600; }
+  #run:hover { background: #173c78; } #run:disabled { background: #9aaccc; cursor: wait; }
+  code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+  #status { margin-top: 10px; color: var(--muted); font-size: 14px; min-height: 18px; } .err { color: #b42318 !important; }
+  video { width: 100%; max-height: 440px; background: #000; border-radius: 10px; display: none; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tabs button { padding: 7px 14px; border: 1px solid #c3cde0; background: #fff; color: var(--text); }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bar { position: relative; height: 34px; background: var(--accent-soft); border-radius: 8px; margin: 4px 0 14px; }
+  .seg { position: absolute; top: 5px; height: 24px; background: var(--accent); border-radius: 5px; cursor: pointer; }
+  .seg:hover { outline: 2px solid #f59e0b; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; padding: 8px; border-bottom: 2px solid #e4e8f0; }
+  td { padding: 9px 8px; border-bottom: 1px solid #eef1f6; }
+  tr.click { cursor: pointer; } tr.click:hover { background: var(--accent-soft); }
+  .pill { display: inline-block; min-width: 46px; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 12px; }
+  .thumb { width: 128px; height: 72px; object-fit: cover; border-radius: 6px; background: #dfe5f0; display: block; }
+  .others { display: flex; gap: 6px; }
+  .others a { display: block; width: 96px; text-decoration: none; color: var(--muted); font-size: 11px; text-align: center; }
+  .others a:hover { color: var(--accent); }
+  .others img { width: 96px; height: 54px; object-fit: cover; border-radius: 5px; display: block; margin-bottom: 2px; }
+  tr.miss td { color: #98a2b3; }
+  ol { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Định vị bước trong video hướng dẫn nấu ăn</h1>
+</div></header>
+<div class="wrap">
+  <div class="card">
+    <div class="controls">
+      <label class="pick"><input type="file" id="file" accept="video/*,.npz"><span id="fname">📁 Bấm để chọn video…</span></label>
+      <button id="run">Chạy</button>
+    </div>
+    <div id="status"></div>
+  </div>
+  <div class="card" id="vcard" style="display:none"><video id="player" controls></video></div>
+  <div id="out"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let result = null;
+
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  const isVideo = f && !f.name.toLowerCase().endsWith('.npz');
+  $('fname').textContent = f ? '🎬 ' + f.name : '📁 Bấm để chọn video…';
+  $('vcard').style.display = $('player').style.display = isVideo ? 'block' : 'none';
+  if (isVideo) $('player').src = URL.createObjectURL(f);   // played locally, never uploaded
+};
+
+$('run').onclick = async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  const fd = new FormData();
+  // a video is matched by its name only: send an empty file with that name
+  fd.append('file', f.name.toLowerCase().endsWith('.npz') ? f : new Blob([]), f.name);
+  $('status').className = ''; $('status').textContent = 'Đang chạy...'; $('run').disabled = true;
+  const t0 = performance.now();
+  const r = await fetch('/predict', {method: 'POST', body: fd});
+  const body = await r.json(); $('run').disabled = false;
+  if (!r.ok) { $('status').className = 'err'; $('status').textContent = body.detail; $('out').innerHTML = ''; return; }
+  result = body;
+  $('status').textContent = `Xong trong ${((performance.now() - t0) / 1000).toFixed(2)} s, video dài ${fmt(body.duration)}.`;
+  show(0);
+};
+
+function seek(t) { const v = $('player'); if (v.src) { v.currentTime = t; v.play(); } }
+
+function show(k) {
+  const d = result.duration, rec = result.recipes[k];
+  const tabs = result.recipes.map((r, i) =>
+    `<button class="${i === k ? 'on' : ''}" onclick="show(${i})">${esc(r.recipe)} (${(100 * r.prob).toFixed(1)}%)</button>`).join('');
+  const bars = rec.segments.map(s =>
+    `<div class="seg" title="${esc(s.step)} ${fmt(s.start)}-${fmt(s.end)}" onclick="seek(${s.start})"
+      style="left:${100 * s.start / d}%;width:${Math.max(0.4, 100 * (s.end - s.start) / d)}%;opacity:${0.25 + 0.75 * s.score / rec.segments[0].score}"></div>`).join('');
+  const rows = rec.segments.map((s, i) =>
+    `<tr class="click" onclick="seek(${s.start})"><td>${i + 1}</td><td><img class="thumb" data-t="${(s.start + s.end) / 2}" alt=""></td><td>${fmt(s.start)} – ${fmt(s.end)}</td>
+     <td><span class="pill">${s.score.toFixed(3)}</span></td><td>${esc(s.step)}</td><td>${(100 * s.step_prob).toFixed(0)}%</td></tr>`).join('');
+  const guide = rec.guide.map((g, i) => g.seg
+    ? `<tr class="click" onclick="seek(${g.seg.start})"><td>${i + 1}</td><td><img class="thumb" data-t="${(g.seg.start + g.seg.end) / 2}" alt=""></td>
+       <td>${esc(g.step)}</td><td>${fmt(g.seg.start)} – ${fmt(g.seg.end)}</td><td><span class="pill">${g.seg.score.toFixed(3)}</span></td>
+       <td onclick="event.stopPropagation()"><div class="others">${g.seg.others.map(o => `
+         <a href="https://www.youtube.com/watch?v=${o.video}&t=${Math.floor(o.start)}s" target="_blank" rel="noopener"
+            title="${esc(o.activity)} · ${fmt(o.start)}–${fmt(o.end)} · cos ${o.sim.toFixed(2)}">
+           <img src="https://i.ytimg.com/vi/${o.video}/mqdefault.jpg" alt=""><span>${fmt(o.start)} · ${o.sim.toFixed(2)}</span></a>`).join('') || '—'}</div></td></tr>`
+    : `<tr class="miss"><td>${i + 1}</td><td></td><td>${esc(g.step)}</td><td colspan="3">không tìm thấy trong video</td></tr>`).join('');
+  $('out').innerHTML = `
+    <div class="card"><h3>Recipe dự đoán</h3><div class="tabs">${tabs}</div></div>
+    <div class="card"><h3>Khuyến nghị theo từng bước (thứ tự recipe) và video khác làm cùng bước</h3>
+    <table><tr><th>Bước</th><th>Cover</th><th>Nội dung bước</th><th>Thời gian</th><th>Score</th><th>Video khác cùng bước</th></tr>${guide}</table></div>
+    <div class="card"><h3>Các đoạn model dự đoán (bấm để tua video)</h3>
+    <div class="bar">${bars}</div>
+    <table><tr><th>#</th><th>Cover</th><th>Thời gian</th><th>Score</th><th>Bước dự đoán</th><th>P(bước)</th></tr>${rows}</table></div>
+`;
+  covers();
+}
+
+// cover of every segment: the frame at its middle, grabbed from a hidden copy of the local video
+const coverCache = new Map();
+let grabber = null, grabbing = Promise.resolve();
+function covers() {
+  const src = $('player').src;
+  if (!src || $('player').style.display === 'none') return;   // .npz upload: no video
+  if (!grabber || grabber.src !== src) { grabber = Object.assign(document.createElement('video'), {src, muted: true}); coverCache.clear(); }
+  const imgs = [...document.querySelectorAll('img.thumb')];
+  grabbing = grabbing.then(async () => {
+    if (grabber.readyState < 1) await new Promise(r => grabber.addEventListener('loadedmetadata', r, {once: true}));
+    for (const img of imgs) {
+      const t = +img.dataset.t;
+      if (!coverCache.has(t)) {
+        grabber.currentTime = t;
+        await new Promise(r => grabber.addEventListener('seeked', r, {once: true}));
+        const c = Object.assign(document.createElement('canvas'), {width: 256, height: 144});
+        c.getContext('2d').drawImage(grabber, 0, 0, 256, 144);
+        coverCache.set(t, c.toDataURL('image/jpeg', 0.8));
+      }
+      img.src = coverCache.get(t);
+    }
+  });
+}
+</script>
+</body>
+</html>
