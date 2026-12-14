@@ -227,9 +227,14 @@ def video_features(forward, frames, spec, cfg, dev):
     idx = np.arange(n_sec)[:, None] * fps + np.arange(n) - (n // 2 - 1)    # (n_sec, n) frame indices
     idx = idx.clip(0, len(frames) - 1)                                      # repeat edge frames
     out = {}
+    # frames go to the GPU once as uint8; the overlapping windows are gathered and normalised there (the same float32
+    # arithmetic as on the CPU, then half), which keeps one CPU core from being the bottleneck
+    frames = torch.from_numpy(np.ascontiguousarray(frames)).to(dev)
+    idx = torch.from_numpy(idx).to(dev)
+    mean, std = torch.from_numpy(MEAN).to(dev), torch.from_numpy(STD).to(dev)
     for s in range(0, n_sec, cfg['batch_size']):
-        x = (frames[idx[s:s + cfg['batch_size']]].astype(np.float32) / 255 - MEAN) / STD   # (B, n, H, W, 3)
-        x = torch.from_numpy(x).permute(0, 4, 1, 2, 3).to(dev).half()                      # (B, 3, n, H, W)
+        x = (frames[idx[s:s + cfg['batch_size']]].float() / 255 - mean) / std              # (B, n, H, W, 3)
+        x = x.permute(0, 4, 1, 2, 3).half()                                                 # (B, 3, n, H, W)
         for k, v in forward(x).items():
             out.setdefault(k, []).append(v.float().cpu())
     return {k: torch.cat(v).numpy() for k, v in out.items()}

@@ -53,6 +53,14 @@ cfg = {
             # the IoU-quality loss, the point step InfoNCE (emb) and SegmentContext: removing all three together
             # costs 1.3 mAP (each alone does not)
             'loss_weight_iou': 1.0,
+            # IoU-quality head: 'pos' = positive points only, target their own GT IoU (run14);
+            # 'all' = every real point, target the IoU of its predicted segment with the best GT (detached)
+            'iou_target': 'pos',
+            'iou_detach': False,     # with 'pos': detach the IoU target (it is not detached in run14)
+            # True: a score for every (point, article step) pair, focal loss over the article's steps (a
+            # multi-class detector whose classes are the step texts); inference ranks (segment, step) pairs
+            'step_scoring': False,
+            'loss_weight_step': 1.0,
             'loss_weight_emb': 0.2,
             # omni (point head and span head, the same weights for both): KL distillation of the teacher's
             # similarity distribution over the teachers of the batch
@@ -78,6 +86,7 @@ cfg = {
             'duration_thresh': 0.05,
             'max_seg_num': 200,     # 200 with nms_sigma 0.75: mAP 25.70 vs 25.27 at (100, 0.5)
             'iou_power': 0.3,
+            'step_power': 1.0,       # step scoring: pair score = segment score * sigmoid(step logit)^step_power
             'nms_sigma': 0.75,      # 0.75: +0.25 mAP over 0.5 on val_seen (best-mAP checkpoint, 2026-11-01)
             # the step of a segment is picked among the steps of the video's article (given: HT-Step article
             # grounding). True = the article is not given: every step competes,

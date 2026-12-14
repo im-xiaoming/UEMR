@@ -65,6 +65,11 @@ def one(row, a):
     with tarfile.open(tar) as t:
         t.extractall(tmp, filter='data')   # Python >= 3.12: no paths outside tmp
     shutil.rmtree(tmp + '_dl')
+    nested = os.path.join(tmp, chunk)   # refetch_unextracted.py tars hold <chunk>/<id>.mp4: flatten
+    if os.path.isdir(nested):
+        for f in os.listdir(nested):
+            os.rename(os.path.join(nested, f), os.path.join(tmp, f))
+        os.rmdir(nested)
     open(os.path.join(tmp, '.complete'), 'w').close()   # extract_features.py takes the chunk only with this file
     os.rename(tmp, folder)   # only now does the chunk count as downloaded
     print('%s chunk %s: %d videos, %.1f min' % (time.strftime('%H:%M:%S'), chunk, len(os.listdir(folder)) - 1,
@@ -77,7 +82,7 @@ def main(a):
     if a.chunks:
         rows = [r for r in rows if r['chunk'] in a.chunks]
     todo = [r for r in rows if not os.path.exists(os.path.join(a.out, r['chunk'], '.complete'))]
-    gb = sum(float(r['video_gb'] or 0) for r in todo)
+    gb = sum(float(r.get('video_gb') or 0) for r in todo)
     print('%d shards to download (%.0f GB), %d already on disk -> %s' % (len(todo), gb, len(rows) - len(todo), a.out),
           flush=True)
     os.makedirs(a.out, exist_ok=True)

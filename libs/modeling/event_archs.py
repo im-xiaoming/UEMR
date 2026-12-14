@@ -1,3 +1,5 @@
+import math
+
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -79,6 +81,12 @@ class EventCaptionTransformer(nn.Module):
         self.omni_ridge = None
         # teachers of the last batches, extra negatives of the omni InfoNCE (not saved in the checkpoints)
         self.omni_queue = TeacherQueue(train_cfg['omni_queue_size'])
+        # step scoring (train_cfg step_scoring): a score for every (point, article step) pair, sigmoid of
+        # scale * cos(point embedding, step text) + bias, trained with a focal loss as a multi-class detector
+        if train_cfg.get('step_scoring', False):
+            self.step_scale = nn.Parameter(torch.tensor(math.log(10.0)))
+            p = train_cfg['cls_prior_prob']
+            self.step_bias = nn.Parameter(torch.tensor(-math.log((1 - p) / p)))
 
     def set_step_pool(
         self,
@@ -165,4 +173,4 @@ class EventCaptionTransformer(nn.Module):
             return event_losses(self, video_list, fpn_masks, ev, bd, qu, em, omni_em, raw0, len0, art_logits,
                                 feats, lens)
         return event_inference(self, video_list, fpn_masks, ev, bd, qu, raw0, len0, cands, art_logits, feats, lens,
-                               omni_em)
+                               omni_em, em)

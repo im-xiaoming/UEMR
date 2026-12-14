@@ -148,6 +148,8 @@ def main(args):
     # (a gain of 0.01 means nothing); the run stops when none of the watched metrics improved for --patience epochs.
     watched = ['mAP', 'ArtAcc', 'OmniCosC']
     best = {name: (-1.0, 0) for name in watched}   # metric -> (best value, its epoch)
+    # checkpoints follow every gain, however small: with --min_delta a higher mAP below the threshold was not saved
+    best_saved = {'mAP': -1.0, 'ArtAcc': -1.0}
     ckpt_path = os.path.join(ckpt_folder, 'model_best.pth.tar')
     last_improvement = 0
     for epoch in range(max_epochs):
@@ -164,12 +166,11 @@ def main(args):
                     best[name] = (m[name], epoch)
                     last_improvement = epoch
                     marks.append(name)
-            if 'mAP' in marks:
-                save_checkpoint({'epoch': epoch + 1, 'state_dict': model_ema.module.state_dict(), 'metrics': m},
-                                ckpt_folder, 'model_best.pth.tar')
-            if 'ArtAcc' in marks:
-                save_checkpoint({'epoch': epoch + 1, 'state_dict': model_ema.module.state_dict(), 'metrics': m},
-                                ckpt_folder, 'model_best_article.pth.tar')
+            for name, fname in (('mAP', 'model_best.pth.tar'), ('ArtAcc', 'model_best_article.pth.tar')):
+                if m[name] > best_saved[name]:
+                    best_saved[name] = m[name]
+                    save_checkpoint({'epoch': epoch + 1, 'state_dict': model_ema.module.state_dict(), 'metrics': m},
+                                    ckpt_folder, fname)
             mark = f"  <- better {', '.join(marks)}" if marks else ''
             print(f"epoch {epoch + 1:2d}/{max_epochs}  {time.time() - start:4.0f}s  loss {losses['final_loss']:.3f}"
                   f" | {metrics_line(m)}{mark}", flush=True)
@@ -186,7 +187,7 @@ def main(args):
             break
 
     if is_main:
-        print(f"Best mAP = {best['mAP'][0]:.2f} -> {ckpt_path}")
+        print(f"Best mAP = {best_saved['mAP']:.2f} -> {ckpt_path}")
         record.finish(stopped_early=stop, ckpt=ckpt_path)
     if world_size > 1:
         dist.destroy_process_group()

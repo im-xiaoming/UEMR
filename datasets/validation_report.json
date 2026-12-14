@@ -1,23 +1,32 @@
 {
  "counts": {
   "train: annotated": 17472,
-  "train: k400 file": 5826,
-  "train: omni file": 5431,
-  "train: k400 + omni": 5431,
+  "train: k400 file": 7149,
+  "train: omni file": 6754,
+  "train: k400 + omni": 6754,
   "val_seen: annotated": 600,
   "val_seen: k400 file": 510,
   "val_seen: omni file": 510,
   "val_seen: k400 + omni": 510,
-  "train: k400 with problems": 20,
-  "train: k400 without omni (no omni loss)": 395,
-  "train: omni covers only part of the segments": 3
+  "train: k400 with problems": 27,
+  "train: omni covers only part of the segments": 4,
+  "train: k400 without omni (no omni loss)": 395
  },
  "problems": {
   "-6hxNGausyc": [
    "k400: 445 rows for a 309 s video"
   ],
+  "-QhtV-692UY": [
+   "k400: 283 rows for a 439 s video"
+  ],
   "0xXiq7sig7E": [
    "k400: 581 rows for a 299 s video"
+  ],
+  "1vTVQIWunK0": [
+   "k400: 815 rows for a 894 s video"
+  ],
+  "3P2cZY4OAas": [
+   "k400: 201 rows for a 237 s video"
   ],
   "4EkWakI3JyE": [
    "k400: 140 rows for a 652 s video"
@@ -25,8 +34,20 @@
   "5aHaT1fJOqY": [
    "k400: 248 rows for a 272 s video"
   ],
+  "61IYhhSy5UQ": [
+   "k400: 873 rows for a 940 s video"
+  ],
+  "7nOkSRihYVA": [
+   "k400: 476 rows for a 534 s video"
+  ],
   "86env-alFVk": [
    "k400: 525 rows for a 391 s video"
+  ],
+  "AdJl8fvS54I": [
+   "k400: 68 rows for a 78 s video"
+  ],
+  "CMTRczItxcU": [
+   "k400: 686 rows for a 724 s video"
   ],
   "EmTyqj8IHCc": [
    "k400: 466 rows for a 341 s video"

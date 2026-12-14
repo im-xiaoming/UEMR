@@ -30,3 +30,11 @@ venv
 htstep-omni-av-best
 NUL
 *.docx
+cookies.txt
+www.youtube.com_cookies.txt
+htstep_videos/
+
+# LaTeX build
+*.aux
+*.out
+*.synctex.gz

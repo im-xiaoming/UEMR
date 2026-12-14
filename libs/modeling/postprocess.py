@@ -49,6 +49,43 @@ def omni_gt_vectors(
 
 
 @torch.no_grad()
+def step_scored_segments(
+    model,    # the EventCaptionTransformer (step_scale, step_bias, embed_head, pool_raw)
+    t,        # test_cfg
+    pts,      # (P, 4) points: t, regression range low, high, stride
+    prob,     # (P,) segment score of every point (event and IoU quality)
+    bd,       # (P, 2) predicted distances to the start / end, in strides
+    em,       # (P, D) normalised step embedding of every point
+    cand,     # (C,) pool rows of the article's steps
+    valid,    # (P,) real points
+):
+    """Step scoring: score of (point, step) = segment score * sigmoid(step logit)^step_power, the best pairs,
+    then soft-NMS within every step (a segment may carry several steps). Returns segments (K, 2) in steps, best
+    first, scores (K,), labels (K,) pool rows, label probabilities (K,)."""
+    pool_f = model.embed_head.embed_captions(model.pool_raw[cand])                  # (C, D)
+    cls = (model.step_scale.exp().clamp(max=100) * em @ pool_f.t() + model.step_bias).sigmoid()   # (P, C)
+    pair = (prob[:, None] * cls.pow(t.get('step_power', 1.0))) * valid[:, None].float()          # (P, C)
+    sc, flat = pair.flatten().topk(min(t['max_seg_num'] * 5, pair.numel()))
+    p_idx, c_idx = flat // pair.shape[1], flat % pair.shape[1]
+    p, o = pts[p_idx], bd[p_idx]
+    segs = torch.stack((p[:, 0] - o[:, 0] * p[:, 3], p[:, 0] + o[:, 1] * p[:, 3]), -1).cpu()
+    sc, c_idx, lp = sc.cpu(), c_idx.cpu(), cls[p_idx, c_idx].cpu()
+    ok = (segs[:, 1] - segs[:, 0]) > t['duration_thresh']
+    segs, sc, c_idx, lp = segs[ok], sc[ok], c_idx[ok], lp[ok]
+    keep_s, keep_p, keep_c, keep_l = [], [], [], []
+    for c in c_idx.unique().tolist():   # soft-NMS within every step
+        m = (c_idx == c).nonzero(as_tuple=True)[0]
+        s_, p_, i_ = batched_nms(segs[m], sc[m], m, 0.7, 0.001, t['max_seg_num'], use_soft_nms=True,
+                                 sigma=t['nms_sigma'])
+        keep_s.append(s_); keep_p.append(p_); keep_c.append(c_idx[i_]); keep_l.append(lp[i_])
+    if not keep_s:
+        return torch.zeros(0, 2), torch.zeros(0), torch.zeros(0, dtype=torch.long), torch.zeros(0)
+    segs, sc, c_idx, lp = torch.cat(keep_s), torch.cat(keep_p), torch.cat(keep_c), torch.cat(keep_l)
+    order = sc.argsort(descending=True)[:t['max_seg_num']]
+    return segs[order], sc[order], cand.cpu()[c_idx[order]], lp[order]
+
+
+@torch.no_grad()
 def event_inference(
     model,       # the EventCaptionTransformer (its heads, test_cfg and step pool)
     video_list,  # B dicts, one per video
@@ -63,6 +100,7 @@ def event_inference(
     feats,       # per level (B, D, T_l) pyramid features (for the omni span head)
     lens,        # (B, L) real steps of every level
     omni_em,     # (B, P, 3584) point head: normalised omni vector of every point
+    em=None,     # (B, P, D) normalised step embedding of every point (step scoring)
 ):
     """Score of a segment = event score times IoU-quality score. Returns one dict per video:
     segments (K, 2) in seconds, best first; labels (K,) the step of every segment, label_probs (K,) its
@@ -74,8 +112,24 @@ def event_inference(
     pool_f = model.embed_head.embed_captions(model.pool_raw)              # (4958, D)
     scale = model.embed_head.logit_scale.exp().clamp(max=100)
     out = []
+    step_scoring = model.train_cfg.get('step_scoring', False)
     for b, v in enumerate(video_list):
         pts = torch.cat(v['points'], dim=0).to(ev.device)   # (P, 4): t, regression range low, high, stride
+        if step_scoring:
+            segs, scores, labels, lprobs = step_scored_segments(model, t, pts, prob[b], bd[b], em[b], cands[b], valid[b])
+            st, nf, fps = v['feat_stride'], v['feat_num_frames'], v['fps']
+            segs = ((segs * st + 0.5 * nf) / fps).clamp(min=0.0, max=float(v['duration']))
+            omni = omni_gt_vectors(model.omni_span, v, [f[b:b + 1] for f in feats], lens[b:b + 1], omni_em[b],
+                                   valid[b], model.omni_ridge, model.omni_teacher_mean)
+            out.append({'video_id': v['video_id'], 'segments': segs, 'scores': scores,
+                        'labels': labels, 'label_probs': lprobs,
+                        'cand': cands[b].cpu(), 'cand_probs': torch.zeros(len(segs), len(cands[b])),
+                        'article_pred': int(art_logits[b].argmax()),
+                        'omni_student': omni['student'], 'omni_teacher': omni['teacher'],
+                        'omni_student_span': omni['span'], 'omni_student_point': omni['point'],
+                        'omni_student_heads': omni['heads'], 'omni_student_ridge': omni.get('ridge'),
+                        'gt_segments': v['segments_sec'], 'gt_text': v['cap_text']})
+            continue
         #          (P,)
         keep = (prob[b] > t['score_thresh']).nonzero(as_tuple=True)[0] # row
         if keep.numel() == 0:
@@ -122,6 +176,8 @@ def event_inference(
 
         out.append({'video_id': v['video_id'], 'segments': segs, 'scores': scores,
                     'labels': cand[j].cpu(), 'label_probs': lp.exp().cpu(),
+                    # every candidate step and its probability, per segment (offline analysis of the step choice)
+                    'cand': cand.cpu(), 'cand_probs': logp.exp().cpu(),   # (C,), (K, C)
                     'article_pred': int(art_logits[b].argmax()),
                     'omni_student': omni['student'], 'omni_teacher': omni['teacher'],
                     'omni_student_span': omni['span'], 'omni_student_point': omni['point'],

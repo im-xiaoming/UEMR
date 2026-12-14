@@ -113,6 +113,7 @@ class Downloader:
     def yt_dlp(self, vid, out, slot):
         cmd = ['yt-dlp', '--quiet', '--no-warnings', '--no-progress', '-f', self.a.format,
                '--merge-output-format', 'mp4', '-o', out,
+               '--socket-timeout', '60',   # a stalled connection fails (and is retried) instead of hanging forever
                '--sleep-interval', str(self.a.sleep), '--max-sleep-interval', str(self.a.sleep * 2)]
         cookie_copy = None
         if self.a.cookies:

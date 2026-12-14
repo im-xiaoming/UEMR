@@ -33,6 +33,7 @@ def valid_one_epoch(
     best_ious, correct = [], []
     gts_txt, hyp = {}, {}
     preds, gt_all = [], []
+    dump = []   # with pred_csv: per video segments, scores and candidate-step probabilities
     art_ok = []
     omni_students, omni_teachers = [], []   # one (n, 3584) tensor per video with omni teacher vectors
     omni_parts = {'span': [], 'pt': [], 'heads': [], 'ridge': []}   # each part alone (omni_student = combined)
@@ -56,6 +57,9 @@ def valid_one_epoch(
                 correct.append(step == x['gt_steps'][gi])
             preds.append((x['video_id'], x['activity'], r['segments'], r['scores'], r['labels'],
                           set(x['cand'].tolist())))
+            if pred_csv:
+                dump.append({'video_id': x['video_id'], 'segments': r['segments'], 'scores': r['scores'],
+                             'cand': [pool_ids[c] for c in r['cand'].tolist()], 'cand_probs': r['cand_probs']})
             gt_all.append((x['video_id'], x['activity'], gts, x['gt_steps']))
             art_ok.append(r['article_pred'] == x['article'])
             omni_students.append(r['omni_student'])
@@ -68,6 +72,9 @@ def valid_one_epoch(
 
     if pred_csv:
         write_predictions_csv(preds, pool_ids, pred_csv)
+        # segments with their event scores and the probability of every candidate step: lets the step choice
+        # and the ranking be re-scored offline without running the model again
+        torch.save(dump, pred_csv.removesuffix('.csv') + '_probs.pt')
     omni_cos_c, omni_r1 = omni_student_teacher_scores(omni_students, omni_teachers, model.omni_teacher_mean)
     parts = {}   # OmniCosC_<part>, OmniR@1_<part>
     for name, vecs in omni_parts.items():

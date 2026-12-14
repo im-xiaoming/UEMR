@@ -317,8 +317,8 @@ class ArticleCondition(nn.Module):
         )
         out = []
         for f, m in zip(feats, masks):
-            q = self.norm(f.transpose(1, 2))                                  # (B, T_l, D)
-            a, _ = self.attn(q, kv, kv, key_padding_mask=txt_pad, need_weights=False) # (, T_l, D)
+            q = self.norm(f.transpose(1, 2))                                  # (T_l, D)
+            a, _ = self.attn(q, kv, kv, key_padding_mask=txt_pad, need_weights=False) # (T_l, D)
             out.append(f + a.transpose(1, 2) * m.to(f.dtype))
         return out
 
