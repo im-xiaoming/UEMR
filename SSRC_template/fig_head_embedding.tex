@@ -1,0 +1,21 @@
+% Embedding head (libs/modeling/heads.py: EmbedHead, 512-d branch): a vector per point, in the step-text space
+\begin{tikzpicture}
+\node[htitle] at (0, 0.75) {Embedding head};
+\node[hin]  (in) at (0, 0)    {$\mathbf{F}'_l \in \mathbb{R}^{1024 \times T_l}$};
+\node[hcv]  (c1) at (0,-1.0)  {Conv1D $k{=}3$, $1024 \rightarrow 512$\\LayerNorm, ReLU};
+\node[hcv]  (c2) at (0,-2.15) {Conv1D $k{=}3$, $512 \rightarrow 512$\\LayerNorm, ReLU};
+\node[hcv]  (c3) at (0,-3.3)  {Conv1D $k{=}3$, $512 \rightarrow 512$};
+\node[hop]  (n)  at (0,-4.35) {L2 normalize};
+\node[hout] (o)  at (0,-5.4)  {$\mathbf{h}_t \in \mathbb{R}^{512}$ per point};
+\draw[harr] (in)--(c1); \draw[harr] (c1)--(c2); \draw[harr] (c2)--(c3); \draw[harr] (c3)--(n); \draw[harr] (n)--(o);
+% step text
+\node[htxt] (e)  at (4.4,-2.15) {step text $\mathbf{e}_c \in \mathbb{R}^{512}$};
+\node[hop, minimum width=3.0cm] (lp) at (4.4,-3.3) {Linear $512 \rightarrow 512$\\L2 normalize};
+\draw[harr] (e)--(lp);
+\node[hloss] (l) at (2.2,-6.55) {InfoNCE over all 4958 step texts: positive = step\\of the GT segment holding $t$ (points inside GT only)};
+\draw[harr] (o.south) -- (o.south |- l.north);
+\draw[harr] (lp.south) -- node[right, font=\scriptsize] {$\mathbf{u}_c$} (lp.south |- l.north);
+% level-0 output to SegmentContext
+\draw[harr, gray!60!black] (c3.west) -- ++(-0.6,0) node[anchor=east, font=\scriptsize, text=black, align=right] {level 0, before\\normalize $\rightarrow$\\SegmentContext};
+\node[hnote, anchor=west] at ($(c1.east)+(0.15,0)$) {conv stack shared with\\the point-wise head};
+\end{tikzpicture}

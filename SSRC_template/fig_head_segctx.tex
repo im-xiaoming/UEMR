@@ -1,0 +1,22 @@
+% SegmentContext (libs/modeling/heads.py: SegmentContext): one 512-d vector per segment, to pick its step
+\begin{tikzpicture}
+\node[htitle] at (0, 0.75) {SegmentContext};
+\node[hin]  (in) at (0, 0) {level-0 embedding $\mathbf{H} \in \mathbb{R}^{512 \times T_0}$\\(before normalize)};
+\node[hin, fill=yellow!15, minimum width=2.4cm] (sg) at (3.9, 0) {segment $(t_s, t_e)$};
+\node[hcv] (ap) at (0,-1.35) {AttentionPool: 4 learned queries\\softmax over the points in $(t_s, t_e)$\\concat $\rightarrow$ LN, Linear 2048, GELU, Linear 512};
+\node[hop, minimum width=1.6cm] (sp) at (0,-2.75) {span $\mathbf{a}$};
+\node[hop, minimum width=1.6cm] (gl) at (-1.95,-2.75) {video mean $\mathbf{g}$};
+\node[hop, minimum width=1.6cm] (po) at ( 1.9,-2.75) {$(t_s/T, t_e/T)$};
+\node[hcv] (ml) at (0,-3.85) {MLP on $[\mathbf{a}; \mathbf{g}; \text{pos}]$: $1026 \rightarrow 512$, GELU,\\$512 \rightarrow 512$ (last layer zero init)};
+\node[hsum] (pl) at (0,-4.9) {$+$};
+\node[hop] (n) at (0,-5.75) {L2 normalize};
+\node[hout] (o) at (0,-6.7) {segment vector $\mathbf{z} \in \mathbb{R}^{512}$};
+\draw[harr] (in)--(ap); \draw[harr] (sg) |- (ap.east);
+\draw[harr] (ap.south -| sp) -- (sp); \draw[harr] (in.west) -| ($(gl.west)+(-0.35,0)$) -- (gl.west);
+\draw[harr] (sp)--(ml); \draw[harr] (gl)--(gl |- ml.north); \draw[harr] (po)--(po |- ml.north);
+\draw[harr] (ml)--(pl);
+\fill (0,-2.2) circle (1.2pt); \draw[harr] (0,-2.2) -- (3.45,-2.2) |- (pl.east);
+\node[hnote, anchor=south east] at (3.4,-2.2) {residual};
+\draw[harr] (pl)--(n); \draw[harr] (n)--(o);
+\node[hloss, anchor=north, align=center] at (o.south) {train: InfoNCE of $\cos(\mathbf{z}, \mathbf{u}_c)$ over all 4958 step texts\\inference: step $= \arg\max_c \cos(\mathbf{z}, \mathbf{u}_c)$};
+\end{tikzpicture}

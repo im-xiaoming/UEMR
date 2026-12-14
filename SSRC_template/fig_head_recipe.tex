@@ -1,0 +1,23 @@
+% Recipe head (libs/modeling/heads.py: ArticleHead): which of the 617 recipes the video shows
+\begin{tikzpicture}
+\node[htitle] at (0.9, 0.75) {Recipe head};
+\node[hin] (in) at (-1.2, 0) {$\mathbf{F}_0 \in \mathbb{R}^{1024 \times T}$\\(level 0, before conditioning)};
+\node[hop, minimum width=1.6cm] (me) at (-2.1,-1.25) {mean over $t$};
+\node[hop, minimum width=1.6cm] (mx) at (-0.3,-1.25) {max over $t$};
+\node[hart] (ml) at (-1.2,-2.4) {concat $2048$ $\rightarrow$ Linear 512,\\GELU, Linear 512};
+\node[hop] (vn) at (-1.2,-3.45) {L2 normalize: $\mathbf{v}$};
+\draw[harr] (in.south -| me) -- (me); \draw[harr] (in.south -| mx) -- (mx);
+\draw[harr] (me) -- (me |- ml.north); \draw[harr] (mx) -- (mx |- ml.north);
+\draw[harr] (ml)--(vn);
+\node[htxt] (ea) at (3.2, 0) {$\bar{\mathbf{e}}_a$: mean step text\\of recipe $a$ (512)};
+\node[hart, minimum width=3.0cm] (lt) at (3.2,-1.25) {Linear $512 \rightarrow 512$};
+\node[hsum] (pl) at (3.2,-2.4) {$+$};
+\node[hart, minimum width=1.6cm] (ba) at (5.0,-2.4) {$\mathbf{b}_a$\\(init 0)};
+\node[hop, minimum width=3.0cm] (un) at (3.2,-3.45) {L2 normalize: $\mathbf{u}_a$};
+\draw[harr] (ea)--(lt); \draw[harr] (lt)--(pl); \draw[harr] (ba)--(pl); \draw[harr] (pl)--(un);
+\node[hout, minimum width=5cm] (z) at (1.0,-4.75) {$z_a = \gamma \cos(\mathbf{v}, \mathbf{u}_a)$, \ $a = 1..617$};
+\draw[harr] (vn.south) |- ($(z.north)+(-0.5,0.3)$) -- ($(z.north)+(-0.5,0)$);
+\draw[harr] (un.south) |- ($(z.north)+(0.5,0.3)$) -- ($(z.north)+(0.5,0)$);
+\node[hloss, anchor=north] at (z.south) {cross-entropy vs.\ recipe of the video};
+\node[hnote, anchor=north] at ($(z.south)+(0,-0.4)$) {$\gamma = e^{s}$ learned (init $1/0.07$, max 100)};
+\end{tikzpicture}

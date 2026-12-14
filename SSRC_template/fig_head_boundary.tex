@@ -1,0 +1,20 @@
+% Boundary head (libs/modeling/heads.py: BoundaryHead): distances to the two boundaries + IoU quality
+\begin{tikzpicture}
+\node[htitle] at (0, 0.75) {Boundary head};
+\node[hin]  (in) at (0, 0)    {$\mathbf{F}'_l \in \mathbb{R}^{1024 \times T_l}$};
+\node[hcv]  (c1) at (0,-1.0)  {Conv1D $k{=}3$, $1024 \rightarrow 512$\\LayerNorm, ReLU};
+\node[hcv]  (c2) at (0,-2.15) {Conv1D $k{=}3$, $512 \rightarrow 512$\\LayerNorm, ReLU};
+\node[hcv, minimum width=2.6cm] (r1) at (-1.55,-3.4) {Conv1D $k{=}3$, $\rightarrow 2$\\$\times$ Scale$_l$, ReLU};
+\node[hcv, minimum width=2.6cm] (q1) at ( 1.55,-3.4) {Conv1D $k{=}3$, $\rightarrow 1$};
+\node[hout, minimum width=2.6cm] (r2) at (-1.55,-4.55) {$(d_s, d_e) \ge 0$\\(in strides $s_l$)};
+\node[hout, minimum width=2.6cm] (q2) at ( 1.55,-4.55) {quality logit\\$q$};
+\draw[harr] (in)--(c1); \draw[harr] (c1)--(c2);
+\draw[harr] (c2.south) -- ++(0,-0.25) -| (r1.north); \draw[harr] (c2.south) -- ++(0,-0.25) -| (q1.north);
+\draw[harr] (r1)--(r2); \draw[harr] (q1)--(q2);
+\node[hop, minimum width=2.6cm] (seg) at (-1.55,-5.85) {segment\\$(t - d_s s_l,\ t + d_e s_l)$};
+\draw[harr] (r2)--(seg);
+\node[hloss, anchor=north] at (seg.south) {DIoU loss vs.\ GT segment};
+\node[hloss, anchor=north] at (q2.south) {BCE vs.\ IoU(segment, GT)};
+\node[hnote, anchor=north, align=center] at ($(q2.south)+(0.2,-0.5)$) {inference:\\score $= \sigma(p)^{0.7}\,\sigma(q)^{0.3}$};
+\node[hnote, anchor=west] at ($(c1.east)+(0.2,-0.55)$) {same weights\\for the 6 levels;\\Scale$_l$: one learned\\scalar per level};
+\end{tikzpicture}

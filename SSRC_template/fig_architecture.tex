@@ -1,0 +1,114 @@
+% Whole model: inputs -> audio-visual backbone -> recipe conditioning -> heads -> inference -> outputs
+% (same colours as fig_backbone / fig_recipe_cond / fig_heads); needs \usetikzlibrary{arrows.meta,calc,fit}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, minimum height=0.6cm, align=center, inner sep=2pt},
+  vis/.style={box, fill=blue!10, minimum width=2.5cm},
+  aud/.style={box, fill=orange!15, minimum width=2.5cm},
+  txt/.style={box, fill=green!12, minimum width=2.5cm},
+  op/.style={box, fill=gray!12},
+  head/.style={box, fill=gray!10, minimum width=4.4cm, text width=4.3cm, minimum height=0.85cm},
+  omni/.style={head, fill=violet!12},
+  inf/.style={box, fill=yellow!15, minimum width=4.3cm, minimum height=0.85cm},
+  outp/.style={box, fill=green!20, minimum width=2.6cm, minimum height=0.85cm},
+  ls/.style={font=\scriptsize\itshape, text=red!60!black},
+  arr/.style={-{Stealth[length=4pt]}, thick},
+  darr/.style={-{Stealth[length=4pt]}, thick, dashed, violet!70!black},
+  xatt/.style={{Stealth[length=3pt]}-{Stealth[length=3pt]}, thick, red!70!black},
+  group/.style={draw, dashed, gray!70, rounded corners=4pt, inner sep=5pt},
+  gtitle/.style={font=\footnotesize\bfseries, text=gray!50!black},
+]
+\newcommand{\lss}[1]{{\color{red!60!black}\scriptsize\itshape #1}}
+
+% ======================= inputs =======================
+\node[gtitle] at (0, 4.45) {Input ($T = 256$)};
+\node[vis] (vin) at (0, 3.3) {Visual feature\\InternVideo2, $768 \times T$};
+\node[aud] (ain) at (0, 1.6) {Audio feature\\BEATs, $768 \times T$};
+\node[txt] (tin) at (0,-3.4) {Step text $\mathbf{E}$\\$C \times 512$};
+
+% ======================= backbone =======================
+\node[vis, minimum width=2.3cm] (vs) at (3.6, 3.3) {Conv $\times 2$\\Transformer $\times 3$};
+\node[aud, minimum width=2.3cm] (as) at (3.6, 1.6) {Conv $\times 2$\\Transformer $\times 3$};
+\draw[arr] (vin) -- (vs); \draw[arr] (ain) -- (as);
+\draw[xatt] (vs) -- node[right, font=\scriptsize] {cross-attn} (as);
+% six-level pyramid of each stream (Transformer + downsample x5), cross-attention at every level
+\foreach \l/\w/\lab in {0/1.9/{T}, 1/1.55/{T/2}, 2/1.2/{T/4}, 3/0.9/{T/8}, 4/0.6/{T/16}, 5/0.35/{T/32}} {
+  \pgfmathsetmacro{\y}{3.65 - 0.22*\l}
+  \pgfmathsetmacro{\z}{1.95 - 0.22*\l}
+  \node[draw, fill=blue!10, minimum width=\w cm, minimum height=0.17cm, inner sep=0pt, anchor=west] (pv\l) at (5.4, \y) {};
+  \node[draw, fill=orange!15, minimum width=\w cm, minimum height=0.17cm, inner sep=0pt, anchor=west] (pa\l) at (5.4, \z) {};
+  \node[font=\tiny, anchor=west] at (7.35, \y) {$\lab$};
+}
+\draw[xatt] (5.6, 2.5) -- (5.6, 2.04);
+\node[font=\scriptsize, text=red!70!black, anchor=west] at (5.68, 2.27) {cross-attn per level};
+\draw[arr] (vs) -- (vs -| pv0.west); \draw[arr] (as) -- (as -| pa0.west);
+\node[op, minimum width=4.4cm] (cat) at (5.5, 0.1) {Concat per level: $\mathbf{F}_l \in \mathbb{R}^{1024 \times T_l}$\\$l = 0..5$, \ $P = 504$ points};
+\draw[arr] (pa5.south) -- (pa5.south |- cat.north);
+\node[group, fit={(vs)(as)(pv0)(pa5)(cat)(7.95,3.7)}] (bb) {};
+\node[gtitle, anchor=south, align=center] at (bb.north) {Audio-visual backbone\\[-1pt]{\scriptsize\mdseries Transformer + downsample $\times 5$ $\rightarrow$ 6-level pyramid}};
+
+% ======================= recipe head (features before conditioning) =======================
+\node[box, fill=orange!8, minimum width=4.4cm] (art) at (5.5,-1.6)
+  {\textbf{Recipe head}: $\mathbf{v} = \mathrm{MLP}[\mathrm{mean};\mathrm{max}](\mathbf{F}_0)$\\$z_a = \gamma \cos(\mathbf{v}, \mathbf{W}_t \bar{\mathbf{e}}_a + \mathbf{b}_a)$, 617 recipes};
+\draw[arr] (cat) -- node[right, font=\scriptsize] {$\mathbf{F}_0$} (art);
+\node[ls, anchor=north] at ($(art.south)+(0.4,-0.03)$) {cross-entropy};
+
+% ======================= recipe conditioning =======================
+\node[box, fill=red!10, minimum width=3.4cm, minimum height=1.5cm] (cond) at (9.95, 0.1)
+  {\textbf{Recipe conditioning}\\[2pt]$\mathbf{K} = \mathrm{LN}(\mathbf{E}\mathbf{W}) + \mathbf{O}$\\$\mathbf{F}'_l = \mathbf{F}_l + \mathrm{MHA}(\mathrm{LN}\,\mathbf{F}_l, \mathbf{K}, \mathbf{K})$\\[1pt]{\scriptsize same block for 6 levels}};
+\draw[arr] (cat) -- (cond);
+\draw[arr] (tin.east) -- (9.95,-3.4) -- node[pos=0.15, right, font=\scriptsize] {$K, V$} (cond.south);
+\coordinate (ea) at ($(art.south)+(-1.2,0)$);
+\draw[arr] (ea |- tin.east) -- node[pos=0.5, left, font=\scriptsize] {$\bar{\mathbf{e}}_a$} (ea);
+
+% ======================= heads =======================
+\def\hx{15.0}
+\node[head] (ev) at (\hx, 3.9)  {\textbf{Event head} \ \lss{focal}\\$p$: point inside a step};
+\node[head] (bd) at (\hx, 2.75) {\textbf{Boundary head} \ \lss{DIoU, BCE}\\$(d_s, d_e)$, IoU quality $q$};
+\node[head] (em) at (\hx, 1.6)  {\textbf{Embedding head} \ \lss{InfoNCE}\\512-d vector per point};
+\node[head] (sc) at (\hx, 0.45) {\textbf{SegmentContext} \ \lss{InfoNCE}\\attn-pool in $(t_s, t_e)$, MLP};
+\node[omni] (pw) at (\hx,-0.7)  {\textbf{Point-wise head}\\3584-d per point, $\boldsymbol{\mu} + \alpha\mathbf{r}$};
+\node[omni] (sw) at (\hx,-1.85) {\textbf{Segment-wise head}\\6 levels in $(t_s, t_e)$, $\boldsymbol{\mu} + \alpha\mathbf{r}$};
+% bus from the conditioned features to every head
+\draw[thick] (cond.east) -- (12.35, 0.1);
+\node[font=\scriptsize, anchor=south, inner sep=1pt] at (12.17, 0.1) {$\mathbf{F}'_l$};
+\draw[thick] (12.35, 3.9) -- (12.35,-1.85);
+\foreach \h in {ev, bd, em, pw, sw} { \draw[arr] (12.35, 0 |- \h) -- (\h.west); }
+\draw[arr] ($(em.south)+(1.3,0)$) -- node[right, font=\scriptsize] {level 0} ($(sc.north)+(1.3,0)$);
+\node[group, fit=(ev)(sw)] (hd) {};
+\node[gtitle, anchor=south] at (hd.north) {Heads (shared over levels)};
+
+% ======================= teacher (training only) =======================
+\node[box, fill=violet!20, minimum width=3.9cm, minimum height=0.85cm] (tea) at (\hx,-3.4)
+  {\textbf{OmniRetriever} (teacher, 7B)\\8 frames + audio of a GT segment $\rightarrow \mathbf{t}$};
+\node[ls, anchor=north, align=center] at (tea.south) {training only: KL + $\cos(\hat{\mathbf{s}}-\boldsymbol{\mu}, \mathbf{t}-\boldsymbol{\mu})$\\+ InfoNCE (queue of 8192 teachers)};
+
+% ======================= inference =======================
+\def\ix{21.0}
+\node[inf] (nms) at (\ix, 3.3)  {score $= \sigma(p)^{0.7} \cdot \sigma(q)^{0.3}$\\soft-NMS};
+\node[inf] (st)  at (\ix, 0.45) {step $= \arg\max_c \cos(\text{segment}, \mathbf{e}_c)$\\over the $C$ steps of the recipe};
+\node[inf] (fus) at (\ix,-1.3)  {$\mathrm{norm}(\hat{\mathbf{s}}_{\mathrm{point}} + \hat{\mathbf{s}}_{\mathrm{span}} + \hat{\mathbf{s}}_{\mathrm{ridge}})$};
+\node[inf] (rdg) at (\ix,-3.4)  {\textbf{Ridge regression} (no training)\\$\hat{\mathbf{s}}_{\mathrm{ridge}} = \mathrm{norm}(\mathbf{x}\mathbf{W} + \boldsymbol{\mu})$, $\lambda = 3000$\\{\scriptsize $\mathbf{x} \in \mathbb{R}^{4608}$: mean, max of input features}\\[-2pt]{\scriptsize in the segment + video mean}};
+\draw[arr] (ev.east) -- ++(0.55,0) |- ($(nms.west)+(0,0.15)$);
+\draw[arr] (bd.east) -- ++(0.55,0) |- ($(nms.west)+(0,-0.15)$);
+\draw[arr] (sc) -- (st);
+\draw[arr] ($(pw.east)+(0,0.15)$) -- ++(0.95,0) |- ($(fus.west)+(0,0.15)$);
+\draw[arr] (sw.east) -- ++(0.95,0) |- ($(fus.west)+(0,-0.15)$);
+\draw[arr] (rdg) -- (fus);
+\draw[arr, gray!70!black] (nms.south) -- node[right, font=\scriptsize, text=black, align=left] {segments $(t_s, t_e)$} (st.north);
+% teacher -> both embedding heads (drawn last, on top)
+\draw[darr] (tea) -- (sw);
+\draw[darr] (tea.east) -- ++(0.3,0) |- ($(pw.east)+(0,-0.2)$);
+\node[group, fit=(nms)(rdg)] (ig) {};
+\node[gtitle, anchor=south] at (ig.north) {Inference};
+
+% ======================= outputs =======================
+\def\ox{25.2}
+\node[gtitle] at (\ox, 4.45) {Output};
+\node[outp] (o1) at (\ox, 3.3)  {\textbf{Step segments}\\$(t_s, t_e)$ + score};
+\node[outp] (o2) at (\ox, 0.45) {\textbf{Step label}\\of each segment};
+\node[outp] (o3) at (\ox,-1.3)  {\textbf{Embedding}\\3584-d};
+\node[outp] (o4) at (\ox,-3.4)  {\textbf{Recipe}\\1 of 617};
+\draw[arr] (nms) -- (o1); \draw[arr] (st) -- (o2); \draw[arr] (fus) -- (o3);
+\draw[arr] ($(art.south)+(1.5,0)$) -- ++(0,-3.55) -| (o4.south);
+\end{tikzpicture}

@@ -1,0 +1,23 @@
+% Segment-wise head (libs/modeling/heads.py: OmniSpanHead): one OmniRetriever vector per segment, from 6 levels
+\begin{tikzpicture}
+\node[htitle] at (0, 0.75) {Segment-wise head};
+\node[hin] (in) at (0, 0) {$\mathbf{F}'_l$, \ $l = 0..5$ \ (1024 channels)};
+\node[hin, fill=yellow!15, minimum width=2.4cm] (sg) at (4.0, 0) {segment $(t_s, t_e)$};
+\node[hcv] (sel) at (0,-1.15) {points of level $l$ in $(t_s/s_l,\ t_e/s_l)$\\$+$ level embedding $\mathbf{l}_l$ (init 0)};
+\draw[harr] (in)--(sel); \draw[harr] (sg) |- (sel.east);
+\node[homni, minimum width=3.1cm] (ap) at (-1.75,-2.6) {AttentionPool\\8 learned queries\\concat $\rightarrow$ LN, Linear 4096,\\GELU, Linear 3584};
+\node[homni, minimum width=2.6cm] (mn) at ( 1.85,-2.6) {mean of the points\\Linear $1024 \rightarrow 3584$};
+\draw[harr] (sel.south -| ap) -- (ap); \draw[harr] (sel.south -| mn) -- (mn);
+\node[hsum] (p1) at (0,-3.85) {$+$};
+\draw[harr] (ap.south) |- (p1.west); \draw[harr] (mn.south) |- (p1.east);
+\node[homni] (sc) at (0,-4.7) {$\times\,\alpha$ \ (learned, init 0.01)};
+\node[hsum] (p2) at (0,-5.6) {$+$};
+\node[htxt, fill=violet!20, minimum width=2.2cm] (mu) at (3.0,-5.6) {$\boldsymbol{\mu}$};
+\node[hop] (n) at (0,-6.45) {L2 normalize};
+\node[hout] (o) at (0,-7.4) {$\hat{\mathbf{s}} \in \mathbb{R}^{3584}$ per segment};
+\draw[harr] (p1)--(sc); \draw[harr] (sc)--(p2); \draw[harr] (mu)--(p2); \draw[harr] (p2)--(n); \draw[harr] (n)--(o);
+\node[hbox, fill=violet!20] (t) at (0,-8.75) {teacher $\mathbf{t}$ of the segment\\(OmniRetriever, training only)};
+\draw[hdarr] (t)--(o);
+\node[hloss, anchor=north] at (t.south) {KL + $(1-\cos(\hat{\mathbf{s}}-\boldsymbol{\mu}, \mathbf{t}-\boldsymbol{\mu}))$ + InfoNCE (queue 8192)};
+\node[hnote, anchor=west] at ($(sg.south)+(0.1,-0.45)$) {train: GT segment\\inference: predicted};
+\end{tikzpicture}

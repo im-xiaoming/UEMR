@@ -1,0 +1,23 @@
+% Point-wise head (libs/modeling/heads.py: EmbedHead, omni branch): an OmniRetriever vector per point
+\begin{tikzpicture}
+\node[htitle] at (0, 0.75) {Point-wise head};
+\node[hin]  (in) at (0, 0)    {$\mathbf{F}'_l \in \mathbb{R}^{1024 \times T_l}$};
+\node[hcv]  (c1) at (0,-1.0)  {(Conv1D $k{=}3$ + LN + ReLU) $\times 2$\\{\scriptsize shared with the embedding head}};
+\node[homni] (c3) at (0,-2.15) {Conv1D $k{=}3$, $512 \rightarrow 3584$};
+\node[homni, minimum width=2.4cm] (sk) at (3.4,-2.15) {Conv1D $1{\times}1$\\$1024 \rightarrow 3584$};
+\node[hsum] (p1) at (0,-3.1) {$+$};
+\node[homni] (sc) at (0,-4.0) {$\times\,\alpha$ \ (learned, init 0.01)};
+\node[hsum] (p2) at (0,-4.95) {$+$};
+\node[htxt, fill=violet!20, minimum width=2.4cm] (mu) at (3.4,-4.95) {$\boldsymbol{\mu}$: mean teacher\\of the train set};
+\node[hop]  (n)  at (0,-5.9) {L2 normalize};
+\node[hout] (o)  at (0,-6.9) {$\hat{\mathbf{s}}_t \in \mathbb{R}^{3584}$ per point};
+\draw[harr] (in)--(c1); \draw[harr] (c1)--(c3); \draw[harr] (c3)--(p1); \draw[harr] (p1)--(sc);
+\draw[harr] (sc)--(p2); \draw[harr] (p2)--(n); \draw[harr] (n)--(o);
+\draw[harr] (in.east) -| node[pos=0.25, above, font=\scriptsize] {skip} (sk.north);
+\draw[harr] (sk.south) |- (p1.east);
+\draw[harr] (mu)--(p2);
+\node[hbox, fill=violet!20] (t) at (0,-8.25) {teacher $\mathbf{t}$ of the GT segment holding $t$\\(OmniRetriever, training only)};
+\draw[hdarr] (t)--(o);
+\node[hloss, anchor=north] at (t.south) {KL + $(1-\cos(\hat{\mathbf{s}}_t-\boldsymbol{\mu}, \mathbf{t}-\boldsymbol{\mu}))$ + InfoNCE (queue 8192)};
+\node[hnote, anchor=west] at ($(sc.east)+(0.15,0)$) {predicts only the\\deviation around $\boldsymbol{\mu}$};
+\end{tikzpicture}

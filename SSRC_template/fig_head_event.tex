@@ -1,0 +1,15 @@
+% Event head (libs/modeling/heads.py: EventHead): is point t of level l inside a step?
+\begin{tikzpicture}
+\node[htitle] at (0, 0.75) {Event head};
+\node[hin]  (in) at (0, 0)    {$\mathbf{F}'_l \in \mathbb{R}^{1024 \times T_l}$};
+\node[hcv]  (c1) at (0,-1.0)  {Conv1D $k{=}3$, $1024 \rightarrow 512$\\LayerNorm, ReLU};
+\node[hcv]  (c2) at (0,-2.15) {Conv1D $k{=}3$, $512 \rightarrow 512$\\LayerNorm, ReLU};
+\node[hcv]  (c3) at (0,-3.3)  {Conv1D $k{=}3$, $512 \rightarrow 1$};
+\node[hout] (o)  at (0,-4.35) {logit $\in \mathbb{R}^{T_l}$, \ $p = \sigma(\text{logit})$};
+\draw[harr] (in)--(c1); \draw[harr] (c1)--(c2); \draw[harr] (c2)--(c3); \draw[harr] (c3)--(o);
+\node[hloss, anchor=north] at (o.south) {focal loss ($p$ vs.\ inside a GT step)};
+\node[hgroup, fit=(c1)(c3)] (g) {};
+\node[hnote, anchor=west] at ($(g.east)+(0.1,0.3)$) {same weights\\for the 6 levels};
+\node[hnote, anchor=west] at ($(g.east |- c3)+(0.1,0)$) {bias $= -\log\frac{1-\pi}{\pi}$,\\$\pi = 0.01$ (prior)};
+\node[hnote, anchor=north] at ($(o.south)+(0,-0.35)$) {6 levels concatenated: $P = 504$ points};
+\end{tikzpicture}
