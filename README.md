@@ -9,9 +9,6 @@ So với: **run6**
 
 ## File code khác run6
 
-```
- libs/core/config.py          |  2 +-
- libs/modeling/event_archs.py |  2 +-
- libs/modeling/heads.py       | 34 ++++++++++++++--------------------
- 3 files changed, 16 insertions(+), 22 deletions(-)
-```
+- [libs/core/config.py](libs/core/config.py): [L98](libs/core/config.py#L98)
+- [libs/modeling/event_archs.py](libs/modeling/event_archs.py): [L68](libs/modeling/event_archs.py#L68)
+- [libs/modeling/heads.py](libs/modeling/heads.py): [L133](libs/modeling/heads.py#L133), [L297](libs/modeling/heads.py#L297), [L309](libs/modeling/heads.py#L309), [L314](libs/modeling/heads.py#L314), [L321](libs/modeling/heads.py#L321), [L328](libs/modeling/heads.py#L328)
