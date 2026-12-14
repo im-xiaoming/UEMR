@@ -8,6 +8,4 @@ So với: **run4**
 
 ## File code khác run4
 
-```
 (không có)
-```
